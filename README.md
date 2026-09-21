@@ -1,16 +1,217 @@
 # CMSC 447 - Team 10
 
 ## Project
+
 Architectural/Engineering Punch List Documentation Software
 
+## Project Overview
+
+A web application for documenting and tracking punch list items on
+architectural and engineering construction projects. A punch list is the
+running record of work that is incomplete, incorrect, or needs correction
+before a project can be closed out.
+
+The intended system organizes that record around project drawings and
+documents, so that an item is tied to a specific location on a specific sheet
+rather than living in a separate spreadsheet.
+
+Planned functional areas:
+
+- Project selection and navigation
+- Sheets with revision history
+- Tasks and punch list items
+- RFIs (Requests for Information)
+- Field Reports
+- Documents and Photos
+- Submittals
+- Team management and Settings
+- Document viewing with markup, zoom, filtering, download, and export
+
+These are the planned scope of the system, not features that currently exist.
+
+## Problem / Purpose
+
+This repository contains the source code and project files for our CMSC 447
+semester project.
+
+Punch list tracking on construction projects is commonly handled with
+spreadsheets, email threads, and printed drawings marked up by hand. That
+approach separates an issue from the drawing it refers to, makes the current
+status of an item hard to determine, and makes it easy for corrections to be
+missed during closeout.
+
+The purpose of this project is to keep punch list documentation, the drawings
+it refers to, and its current status in one place, so that the people
+responsible for correcting an item and the people responsible for verifying it
+are working from the same record.
+
 ## Team
+
 Team 10 - CMSC 447 Software Engineering I
 
-## Purpose
-This repository contains the source code and project files for our CMSC 447 semester project.
+| Member | GitHub | Sprint 1 area |
+| --- | --- | --- |
+| Rukvith Reddy Challa | `rukvith21` | Repository structure, frontend |
+| TBD | `ayodeja1` | TBD |
+| TBD | TBD | TBD |
+| TBD | TBD | TBD |
 
-## Workflow
+Team members: add your name, GitHub username, and area to this table in your
+own pull request. Rows are left as TBD rather than guessed.
+
+## Repository Structure
+
+```
+CMSC-447-Team-10/
+├── .github/              Pull request and issue templates
+├── frontend/             Client application (reserved)
+├── backend/              Server application and API (reserved)
+├── database/             Schema, migrations, seed data (reserved)
+├── tests/                Automated tests (reserved)
+├── docs/                 Project documentation and deliverables
+│   ├── sprint-reports/
+│   ├── srs/
+│   ├── diagrams/
+│   ├── architecture/
+│   └── ui-design/
+├── .gitignore
+├── CONTRIBUTING.md
+└── README.md
+```
+
+Directories marked reserved are intentionally empty. They exist so that each
+area of work has an agreed location, and they contain a README explaining
+their purpose. No code has been written for them.
+
+## Frontend
+
+**Technology selection pending team decision.**
+
+Frontend code will live in [frontend/](frontend/). Nothing has been installed
+there, because the framework choice affects the whole team and has not been
+made. See [frontend/README.md](frontend/README.md) for the planned scope.
+
+## Backend
+
+**Technology selection pending team decision.**
+
+Backend code will live in [backend/](backend/). See
+[backend/README.md](backend/README.md).
+
+## Database
+
+**Technology selection pending team decision.**
+
+Schema and migrations will live in [database/](database/). See
+[database/README.md](database/README.md).
+
+## Documentation
+
+Project documentation lives in [docs/](docs/), organized into sprint reports,
+requirements, diagrams, architecture notes, and UI design. See
+[docs/README.md](docs/README.md) for what belongs where.
+
+Documents are added as they are produced during the semester.
+
+## Testing
+
+**Technology selection pending team decision.**
+
+The testing framework depends on the frontend and backend stacks, so it cannot
+be chosen yet. See [tests/README.md](tests/README.md).
+
+## Setup Instructions
+
+### Getting the repository
+
+```bash
+git clone https://github.com/ayodeja1/CMSC-447-Team-10.git
+cd CMSC-447-Team-10
+```
+
+### Running the application
+
+Not applicable yet. There is no application code in the repository.
+
+Install and run instructions will be documented here once the frontend and
+backend technologies are selected. Deliberately no commands are listed now,
+rather than listing commands that would not work.
+
+### Environment configuration
+
+When the project needs configuration such as database connection details or
+API keys, those values go in a local `.env` file, which is ignored by
+[.gitignore](.gitignore). Variable names are documented in `.env.example`.
+Never commit credentials.
+
+## Git Workflow
+
+```
+main
+  |
+  v
+individual feature branches
+  |
+  v
+commits
+  |
+  v
+pull request
+  |
+  v
+team review
+  |
+  v
+merge
+```
+
 - Use separate branches for development
 - Do not push directly to main
 - Open a pull request when a feature is ready
 - Review and test changes before merging
+
+Developers should not normally work directly on `main`. Treat `main` as the
+branch that should always be in a working state.
+
+Branch naming follows `yourname/scope-short-description`, for example:
+
+```
+rukvith/sprint1-frontend
+teammate-name/sprint1-feature-name
+```
+
+Full details, including commit message conventions and review expectations, are
+in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Sprint Status
+
+### Sprint 1 - in progress
+
+| Item | Status |
+| --- | --- |
+| Repository structure | Complete |
+| `.gitignore` | Complete |
+| Team Git workflow documentation | Complete |
+| Project-wide README | Complete |
+| Frontend framework selection | **Blocked - pending team decision** |
+| Frontend application | Not started, blocked on framework selection |
+| Backend framework selection | Pending team decision |
+| Database technology selection | Pending team decision |
+
+### Open team decisions
+
+The following affect everyone and need to be agreed on as a team:
+
+1. Frontend framework
+2. Backend framework and language
+3. Database technology
+4. Deployment platform
+5. Authentication approach
+
+Record decisions in this README once they are made.
+
+### Repository administration
+
+Branch protection on `main` has not been configured. Enabling "Require a pull
+request before merging" in the repository settings requires admin access and
+must be done by the repository owner.
