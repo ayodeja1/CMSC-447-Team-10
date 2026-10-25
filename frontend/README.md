@@ -100,3 +100,34 @@ IDs, coordinate validation, and document resets, alongside toolbar history
 checks. In the browser, create and reopen a ticket, cancel another, navigate
 PDF pages, zoom/pan, and switch files. Confirm existing markup still works.
 Persistence and role-based ticket interactions are not implemented here.
+
+## SCRUM-53 local role interaction preview
+
+The Jira title does not define a role matrix. This implementation uses a
+**provisional** Viewer / Member / Admin policy for review:
+
+- Viewer: open pins and read details, status and comments.
+- Member: also create tickets, comment, and change progress between Open,
+  In progress and Ready for review.
+- Admin: also edit title/description and close or reopen tickets.
+- Members cannot change the status of closed tickets. Comments remain available
+  to members and admins on closed tickets for follow-up discussion.
+
+Use **Preview ticket role** above the viewer to exercise each role. Switching
+roles preserves tickets, but discards unsaved comment/edit drafts and exits ticket
+placement. Switching files or reloading clears the local tickets and comments.
+Editing preserves a pin's location, page and ID; cancelling an edit changes nothing.
+
+This selector simulates roles. It does not authenticate a user, grant real
+account privileges, or enforce access against a malicious browser client.
+The mutation reducer checks the supplied preview role as well as the visible UI.
+A future API must authenticate the user and enforce the team-approved policy
+independently. Backend account authorization belongs to the separate account and
+permission work; no server or authentication framework is introduced here.
+The proposed role matrix still needs team confirmation before production use.
+
+Validation: all 16 tests cover role-denied mutations, unknown roles, admin-only
+editing/closure, closed-ticket restrictions, input limits, comments, target
+isolation, resets and existing placement/markup behavior. Browser checks cover
+member comments/progress, viewer read-only controls, admin edit/close/reopen,
+member restrictions on closed tickets and cancelled edits.
