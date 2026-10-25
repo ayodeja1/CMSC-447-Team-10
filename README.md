@@ -93,7 +93,7 @@ for setup and current scope.
 
 ## Backend
 
-**React + Vite selected for the initial frontend.**
+**Technology selection pending team decision.**
 
 Backend code will live in [backend/](backend/). See
 [backend/README.md](backend/README.md).
