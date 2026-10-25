@@ -64,7 +64,7 @@ own pull request. Rows are left as TBD rather than guessed.
 ```
 CMSC-447-Team-10/
 ├── .github/              Pull request and issue templates
-├── frontend/             Client application (reserved)
+├── frontend/             React drawing viewer
 ├── backend/              Server application and API (reserved)
 ├── database/             Schema, migrations, seed data (reserved)
 ├── tests/                Automated tests (reserved)
@@ -79,17 +79,17 @@ CMSC-447-Team-10/
 └── README.md
 ```
 
-Directories marked reserved are intentionally empty. They exist so that each
-area of work has an agreed location, and they contain a README explaining
-their purpose. No code has been written for them.
+Directories marked reserved contain a README explaining their intended scope.
+The initial client application is implemented in `frontend/`.
 
 ## Frontend
 
-**Technology selection pending team decision.**
+**Initial team choice: React + Vite.**
 
-Frontend code will live in [frontend/](frontend/). Nothing has been installed
-there, because the framework choice affects the whole team and has not been
-made. See [frontend/README.md](frontend/README.md) for the planned scope.
+Frontend code lives in [frontend/](frontend/). The first drawing-viewer
+implementation uses React + Vite; the stack can be revisited by the team as
+the project architecture takes shape. See [frontend/README.md](frontend/README.md)
+for setup and current scope.
 
 ## Backend
 
@@ -117,8 +117,10 @@ Documents are added as they are produced during the semester.
 
 **Technology selection pending team decision.**
 
-The testing framework depends on the frontend and backend stacks, so it cannot
-be chosen yet. See [tests/README.md](tests/README.md).
+The frontend has a production build check and a manual drawing-viewer
+verification checklist in [frontend/README.md](frontend/README.md). The team
+has not yet selected an automated testing framework. See
+[tests/README.md](tests/README.md).
 
 ## Setup Instructions
 
@@ -131,11 +133,17 @@ cd CMSC-447-Team-10
 
 ### Running the application
 
-Not applicable yet. There is no application code in the repository.
+Run the initial drawing viewer from the frontend directory:
 
-Install and run instructions will be documented here once the frontend and
-backend technologies are selected. Deliberately no commands are listed now,
-rather than listing commands that would not work.
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open the URL printed by Vite. Select **Upload drawing** to preview a local PDF
+or image. Files stay in the browser and are not persisted after reload.
+Run `npm run build` in `frontend/` to check the production build.
 
 ### Environment configuration
 
@@ -193,8 +201,8 @@ in [CONTRIBUTING.md](CONTRIBUTING.md).
 | `.gitignore` | Complete |
 | Team Git workflow documentation | Complete |
 | Project-wide README | Complete |
-| Frontend framework selection | **Blocked - pending team decision** |
-| Frontend application | Not started, blocked on framework selection |
+| Frontend framework selection | React + Vite for initial implementation |
+| Drawing viewer | Initial PDF/image viewer implemented in `frontend/` |
 | Backend framework selection | Pending team decision |
 | Database technology selection | Pending team decision |
 
@@ -202,11 +210,10 @@ in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 The following affect everyone and need to be agreed on as a team:
 
-1. Frontend framework
-2. Backend framework and language
-3. Database technology
-4. Deployment platform
-5. Authentication approach
+1. Backend framework and language
+2. Database technology
+3. Deployment platform
+4. Authentication approach
 
 Record decisions in this README once they are made.
 
