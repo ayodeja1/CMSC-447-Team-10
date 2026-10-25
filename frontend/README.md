@@ -44,8 +44,9 @@ uploads are local previews and are not sent to a server or saved after reload.
 - Show errors for unsupported or unreadable files
 - Keep the viewer accessible in narrow browser windows
 
-Markup, server upload, revision history, and persistent storage are not part of
-this first viewer slice.
+Server upload, revision history, and persistent storage are not implemented.
+Markups are temporary and remain in this tab; downloading returns the original
+file without the markup overlay.
 
 ## SCRUM-20 manual verification
 
@@ -59,5 +60,25 @@ this first viewer slice.
    valid drawing to recover. Selecting the same file again should also work.
 6. Confirm zoom, pan, fit, and download still work with a selected drawing.
 
-This ticket provides local rendering. Markup and ticket interactions belong to
-later work; server storage and revision history are not implemented.
+SCRUM-20 introduced local rendering. SCRUM-51 adds the temporary markup
+controls described below. Ticket interactions, server storage, and revision
+history remain separate work.
+
+## SCRUM-51 toolbar
+
+- Select **Pan drawing** or **Freehand markup** to choose how dragging behaves.
+- Markups use drawing-relative coordinates and stay aligned during zoom,
+  panning and resizing. Each PDF page has its own history.
+- Undo, redo, and clear apply to the current page. Clear can be undone.
+- Focus the drawing viewer to use Ctrl/Cmd+Z for undo, Ctrl/Cmd+Shift+Z
+  or Ctrl/Cmd+Y for redo.
+- Selecting another file clears temporary markups and resets the active tool.
+- Zoom stays between 50% and 300%; fit resets both zoom and panning.
+- Markup is disabled while a selected drawing is loading or unreadable.
+
+Run `npm test` for markup history and coordinate checks. In the browser, draw
+on two PDF pages, undo and redo on each, clear and undo clear, then pan, zoom,
+resize, and switch files. Confirm marks stay on their original page and reset
+when selecting another file. Confirm Pan moves the sheet without adding marks.
+
+Ticket placement and role permissions remain separate tasks.

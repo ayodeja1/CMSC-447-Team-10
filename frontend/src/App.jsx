@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useReducer, useRef, useState } from 'react'
 import { Document, Page, pdfjs } from 'react-pdf'
+import DrawingSurface from './DrawingSurface.jsx'
+import { emptyHistory, markupReducer } from './markup.js'
 import {
   ArrowDownToLine, Bell, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown,
   CircleHelp, FileImage, FileText, FolderOpen, Layers3, Minus, MoreHorizontal,
-  Move, Plus, RotateCcw, Search, Settings2, Upload,
+  Move, Pencil, Plus, Redo2, RotateCcw, Search, Settings2, Trash2, Undo2, Upload,
 } from 'lucide-react'
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL(
@@ -21,7 +23,12 @@ const demoDrawing = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height
 
 function App() {
   const [file, setFile] = useState(null)
+  const [tool, setTool] = useState('pan')
+  const [drawingReady, setDrawingReady] = useState(true)
+  const [markups, dispatchMarkup] = useReducer(markupReducer, {})
+  const [documentVersion, setDocumentVersion] = useState(0)
   const [page, setPage] = useState(1)
+  const history = markups[page] || emptyHistory
   const [pageCount, setPageCount] = useState(1)
   const [pageRatio, setPageRatio] = useState(1600 / 1100)
   const [stageSize, setStageSize] = useState({ width: 936, height: 600 })
@@ -54,17 +61,30 @@ function App() {
     const allowed = selected.type === 'application/pdf' || /\.pdf$/i.test(selected.name) || selected.type.startsWith('image/')
     if (!allowed) { setError('Choose a PDF or image file.'); return }
     setFile(selected); setPage(1); setPageCount(1); setPageRatio(1600 / 1100); resetView(); setError(''); endPan()
+    setDrawingReady(false); setDocumentVersion(value => value + 1); dispatchMarkup({ type: 'reset' }); setTool('pan')
   }
 
   function changePage(nextPage) {
     if (!Number.isInteger(nextPage) || nextPage < 1 || nextPage > pageCount) return
+    if (nextPage !== page && isPdf) setDrawingReady(false)
     setPage(nextPage); setPan({ x: 0, y: 0 }); setError('')
+  }
+
+  function selectTool(nextTool) { endPan(); setTool(nextTool) }
+  function editMarkup(type) { dispatchMarkup({ type, page }) }
+  function markupKeyboard(event) {
+    if (event.target !== event.currentTarget || !(event.ctrlKey || event.metaKey)) return
+    if (event.key.toLowerCase() === 'z') {
+      event.preventDefault(); editMarkup(event.shiftKey ? 'redo' : 'undo')
+    } else if (event.key.toLowerCase() === 'y') {
+      event.preventDefault(); editMarkup('redo')
+    }
   }
 
   function zoomBy(amount) { setZoom(value => Math.min(3, Math.max(0.5, Math.round((value + amount) * 100) / 100))) }
   function resetView() { setZoom(1); setPan({ x: 0, y: 0 }) }
   function startPan(event) {
-    if (event.button !== 0) return
+    if (event.button !== 0 || tool !== 'pan') return
     event.currentTarget.setPointerCapture(event.pointerId)
     dragStart.current = { x: event.clientX - pan.x, y: event.clientY - pan.y }
     setDragging(true)
@@ -111,17 +131,21 @@ function App() {
       <section className="content">
         <div className="sheet-heading"><div><div className="eyebrow">ARCHITECTURAL <span>•</span> CURRENT REVISION</div><h1>{file?.name || 'Level 01 Floor Plan'}</h1><p>{file ? 'Local preview · changes are not uploaded' : 'Ground floor · Harbor House Residence'}</p></div><div className="heading-actions"><button className="button secondary" onClick={downloadFile} disabled={!file}><ArrowDownToLine size={16}/>Download</button><button className="button primary" onClick={() => document.getElementById('file-input').click()}><Upload size={16}/>Upload drawing</button><input id="file-input" type="file" accept="application/pdf,image/*" hidden onChange={chooseFile}/></div></div>
         <div className="viewer-card">
-          <div className="viewer-toolbar"><div className="toolbar-left"><div className="sheet-pill"><FileText size={15}/><span>{file?.name || 'A-101'}</span><ChevronDown size={14}/></div><span className="toolbar-separator"/><button className="tool-button active-tool" title="Pan"><Move size={16}/></button><button className="tool-button" title="Markup (coming soon)" disabled><span className="pen-icon">✎</span></button></div>
-            <div className="toolbar-right"><button className="zoom-button" onClick={() => zoomBy(-0.1)} aria-label="Zoom out"><Minus size={16}/></button><button className="zoom-value" onClick={resetView}>{Math.round(zoom * 100)}%</button><button className="zoom-button" onClick={() => zoomBy(0.1)} aria-label="Zoom in"><Plus size={16}/></button><span className="toolbar-separator"/><button className="tool-button" onClick={resetView} title="Fit drawing"><RotateCcw size={16}/></button><button className="tool-button" onClick={downloadFile} disabled={!file} title="Download"><ArrowDownToLine size={16}/></button></div>
+          <div className="viewer-toolbar"><div className="toolbar-left"><div className="sheet-pill"><FileText size={15}/><span>{file?.name || 'A-101'}</span><ChevronDown size={14}/></div><span className="toolbar-separator"/><div className="drawing-tools" role="group" aria-label="Drawing tools"><button className={`tool-button ${tool === 'pan' ? 'active-tool' : ''}`} aria-label="Pan drawing" title="Pan drawing" aria-pressed={tool === 'pan'} onClick={() => selectTool('pan')}><Move size={16}/></button><button className={`tool-button ${tool === 'markup' ? 'active-tool' : ''}`} aria-label="Freehand markup" title="Freehand markup" disabled={!drawingReady} aria-pressed={tool === 'markup'} onClick={() => selectTool('markup')}><Pencil size={16}/></button><span className="toolbar-separator"/><button className="tool-button" aria-label="Undo markup" title="Undo markup" disabled={!history.past.length} onClick={() => editMarkup('undo')}><Undo2 size={16}/></button><button className="tool-button" aria-label="Redo markup" title="Redo markup" disabled={!history.future.length} onClick={() => editMarkup('redo')}><Redo2 size={16}/></button><button className="tool-button" aria-label="Clear page markups" title="Clear page markups (can be undone)" disabled={!history.present.length} onClick={() => editMarkup('clear')}><Trash2 size={16}/></button></div></div>
+            <div className="toolbar-right"><button className="zoom-button" onClick={() => zoomBy(-0.1)} disabled={zoom <= 0.5} aria-label="Zoom out"><Minus size={16}/></button><button className="zoom-value" onClick={resetView} title="Reset zoom and pan" aria-label="Reset zoom and pan">{Math.round(zoom * 100)}%</button><button className="zoom-button" onClick={() => zoomBy(0.1)} disabled={zoom >= 3} aria-label="Zoom in"><Plus size={16}/></button><span className="toolbar-separator"/><button className="tool-button" onClick={resetView} title="Fit drawing"><RotateCcw size={16}/></button><button className="tool-button" onClick={downloadFile} disabled={!file} title="Download"><ArrowDownToLine size={16}/></button></div>
           </div>
-          <div className="drawing-stage" ref={viewerRef} onPointerDown={file ? startPan : undefined} onPointerMove={movePan} onPointerUp={endPan} onPointerCancel={endPan} onLostPointerCapture={endPan} style={{ cursor: file && zoom > 1 ? dragging ? 'grabbing' : 'grab' : 'default' }}>
+          <div className="drawing-stage" ref={viewerRef} tabIndex={0} aria-label="Drawing viewer" onKeyDown={markupKeyboard} onPointerDown={startPan} onPointerMove={movePan} onPointerUp={endPan} onPointerCancel={endPan} onLostPointerCapture={endPan} style={{ cursor: tool === 'markup' ? 'crosshair' : dragging ? 'grabbing' : 'grab' }}>
             {error && <div className="error-banner" role="alert">{error}</div>}
-            {!file ? <div className="demo-sheet" style={{ width: fitWidth, transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}><img src={`data:image/svg+xml,${encodeURIComponent(demoDrawing)}`} alt="Sample architectural floor plan drawing" draggable="false"/><div className="demo-label">SAMPLE DRAWING <span>·</span> UPLOAD A PDF OR IMAGE TO PREVIEW YOUR SHEET</div></div> : isPdf ? <Document key={`${file.name}-${file.lastModified}`} file={file} onLoadSuccess={({ numPages }) => setPageCount(numPages)} onLoadError={() => setError('This PDF could not be opened. Try another file.')} loading={<div className="loading" role="status">Opening drawing…</div>} error={<div className="loading">Choose another PDF or image to continue.</div>}><div className="pdf-wrap" style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}><Page pageNumber={page} width={fitWidth} onLoadSuccess={loadedPage => { const viewport = loadedPage.getViewport({ scale: 1 }); setPageRatio(viewport.width / viewport.height) }} onLoadError={() => setError('This PDF page could not be loaded. Try another page or file.')} onRenderError={() => setError('This PDF page could not be rendered. Try another page or file.')} loading={<div className="loading" role="status">Rendering page…</div>} renderTextLayer={false} renderAnnotationLayer={false} /></div></Document> : <img key={previewUrl} className="image-drawing" src={previewUrl || undefined} onLoad={event => setPageRatio(event.currentTarget.naturalWidth / event.currentTarget.naturalHeight)} onError={() => setError('This image could not be opened. Try a PNG, JPEG, or another drawing.')} alt={file.name} draggable="false" style={{ width: fitWidth, transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }} />}
+            <DrawingSurface resetKey={`${documentVersion}-${page}-${tool}`} ready={drawingReady} width={fitWidth} ratio={pageRatio} zoom={zoom} pan={pan} tool={tool} marks={history.present} onStroke={stroke => dispatchMarkup({ type: 'add', page, stroke })}>
+              {!file ? <img className="sample-drawing" src={`data:image/svg+xml,${encodeURIComponent(demoDrawing)}`} alt="Sample architectural floor plan drawing" draggable="false"/> : isPdf ? <Document key={`${file.name}-${file.lastModified}`} file={file} onLoadSuccess={({ numPages }) => setPageCount(numPages)} onLoadError={() => setError('This PDF could not be opened. Try another file.')} loading={<div className="loading" role="status">Opening drawing…</div>} error={<div className="loading">Choose another PDF or image to continue.</div>}><Page pageNumber={page} width={fitWidth} onLoadSuccess={loadedPage => { const viewport = loadedPage.getViewport({ scale: 1 }); setPageRatio(viewport.width / viewport.height) }} onLoadError={() => setError('This PDF page could not be loaded. Try another page or file.')} onRenderError={() => setError('This PDF page could not be rendered. Try another page or file.')} loading={<div className="loading" role="status">Rendering page…</div>} onRenderSuccess={() => setDrawingReady(true)} renderTextLayer={false} renderAnnotationLayer={false} /></Document> : <img key={previewUrl} className="image-drawing" src={previewUrl || undefined} onLoad={event => { setPageRatio(event.currentTarget.naturalWidth / event.currentTarget.naturalHeight); setDrawingReady(true) }} onError={() => setError('This image could not be opened. Try a PNG, JPEG, or another drawing.')} alt={file.name} draggable="false" />}
+            </DrawingSurface>
+            {!file && <div className="sample-badge">SAMPLE DRAWING · Upload a PDF or image to preview your sheet</div>}
+
           </div>
-          <div className="viewer-footer"><div className="page-control"><button className="page-arrow" aria-label="Previous page" disabled={page <= 1} onClick={() => changePage(page - 1)}><ChevronLeft size={16}/></button><span>Page</span><input aria-label="Page number" value={page} onChange={event => { changePage(Number(event.target.value)) }} /><span>of {pageCount}</span><button className="page-arrow" aria-label="Next page" disabled={page >= pageCount} onClick={() => changePage(page + 1)}><ChevronRight size={16}/></button></div><div className="footer-status"><span className="green-dot"/> {file ? 'Local preview' : 'Sample drawing'} <span className="footer-divider"/> {Math.round(zoom * 100)}% zoom</div></div>
+          <div className="viewer-footer"><div className="page-control"><button className="page-arrow" aria-label="Previous page" disabled={page <= 1} onClick={() => changePage(page - 1)}><ChevronLeft size={16}/></button><span>Page</span><input aria-label="Page number" value={page} onChange={event => { changePage(Number(event.target.value)) }} /><span>of {pageCount}</span><button className="page-arrow" aria-label="Next page" disabled={page >= pageCount} onClick={() => changePage(page + 1)}><ChevronRight size={16}/></button></div><div className="footer-status"><span className="green-dot"/> {tool === 'markup' ? 'Freehand markup' : 'Pan'} · {history.present.length} {history.present.length === 1 ? 'markup' : 'markups'} <span className="footer-divider"/> {Math.round(zoom * 100)}% zoom</div></div>
         </div>
         <div className="details-row"><div className="sheet-details"><div className="detail-icon"><FileImage size={18}/></div><div><strong>Sheet information</strong><span>{file ? 'Local drawing · discipline and scale are not specified' : <>Sample metadata <b>·</b> Architectural <b>·</b> Scale: 1/8&quot; = 1&apos;-0&quot;</>}</span></div></div><button className="details-toggle">View details <ChevronDown size={15}/></button></div>
-        <div className="upload-hint"><span>Tip: Use the page arrows to change PDF pages, and drag the sheet to pan.</span><button onClick={() => document.getElementById('file-input').click()}>Choose a drawing <Upload size={14}/></button></div>
+        <div className="upload-hint"><span>Tip: Select Pan to move the drawing or Freehand markup to draw. Markups stay in this tab; downloads contain the original file.</span><button onClick={() => document.getElementById('file-input').click()}>Choose a drawing <Upload size={14}/></button></div>
       </section>
     </main>
   </div>
