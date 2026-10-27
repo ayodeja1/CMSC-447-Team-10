@@ -168,3 +168,18 @@ and Admins can create/edit and mark Complete or reopen. This operation policy
 remains for team review. Unlike the local preview, database-backed ticket
 details require a description (up to 4,000 characters) and a title up to 120.
 The actual database uses Open, In Progress, Review and Complete status labels.
+
+
+## SCRUM-56 save data from plans
+
+Plan ticket data is validated and normalized prior to server transmission via
+`formatTicketToSave`, enforcing drawing coordinate bounds (0–1), non-zero page
+numbers, UUID revision scoping, title constraints (1–120 characters), and
+description constraints (1–4,000 characters).
+
+Saved ticket creation in account mode automatically applies `formatTicketToSave`
+before calling the Supabase-backed API. The viewer header also adds a **Save plan data**
+action that bundles active plan tickets (with comments and positions) and freehand
+markups into a structured JSON snapshot (`exportPlanData`) for backup and offline
+retention. All 26 unit tests pass, validating coordinate normalization, input
+rejection, and plan data export formatting.

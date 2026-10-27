@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { readSession, readTicket, readTickets, readComment, requestContext, ticketRequest } from './ticketApi.js'
+import { readSession, readTicket, readTickets, readComment, requestContext, ticketRequest, formatTicketToSave } from './ticketApi.js'
 
 export default function useAccountTickets() {
   const [mode, setModeState] = useState('preview')
@@ -99,9 +99,8 @@ export default function useAccountTickets() {
   async function create(details, position, page) {
     const version = context.current.capture()
     const ticket = await mutate(async () => {
-      const data = await ticketRequest('/tickets', { method: 'POST', body: {
-        revision_id: revisionId, page_no: page, x_norm: position.x, y_norm: position.y, ...details,
-      } })
+      const payload = formatTicketToSave(details, position, page, revisionId)
+      const data = await ticketRequest('/tickets', { method: 'POST', body: payload })
       const ticket = readTicket(data.ticket, revisionId, items.length + 1)
       if (items.some(item => item.id === ticket.id)) throw new Error('Unexpected duplicate ticket response')
       return ticket

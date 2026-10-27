@@ -8,6 +8,7 @@ import useAccountTickets from './useAccountTickets.js'
 import { canTicketAction, ticketRoles } from './ticketPermissions.js'
 import { initialTickets, ticketReducer, ticketsForPage } from './tickets.js'
 import { emptyHistory, markupReducer } from './markup.js'
+import { exportPlanData } from './ticketApi.js'
 import {
   ArrowDownToLine, Bell, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown,
   CircleHelp, FileImage, FileText, FolderOpen, Layers3, Minus, MoreHorizontal,
@@ -168,6 +169,25 @@ function App() {
     // Let the browser start reading the file before releasing its URL.
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
+  function savePlanData() {
+    const data = exportPlanData({
+      drawingName: file?.name || 'Level 01 Floor Plan',
+      revisionId: account.revisionId,
+      pageCount,
+      tickets: ticketState.items,
+      markups,
+    })
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `${(file?.name || 'plan').replace(/\.[^/.]+$/, '')}-data.json`
+    document.body.append(link)
+    link.click()
+    link.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    setTicketMessage('Plan data saved.')
+  }
 
   return <div className="app-shell">
     <aside className="sidebar">
@@ -191,7 +211,7 @@ function App() {
     <main className="main-area">
       <header className="topbar"><div className="breadcrumbs"><span>Harbor House</span><ChevronRight size={15} /><span>Sheets</span><ChevronRight size={15} /><strong>A-101</strong></div><div className="top-actions"><button className="icon-button" aria-label="Search"><Search size={18} /></button><button className="icon-button" aria-label="Notifications"><Bell size={18} /><i className="notification-dot" /></button><div className="top-divider"/><button className="help-button"><CircleHelp size={17} />Help</button></div></header>
       <section className="content">
-        <div className="sheet-heading"><div><div className="eyebrow">ARCHITECTURAL <span>•</span> CURRENT REVISION</div><h1>{file?.name || 'Level 01 Floor Plan'}</h1><p>{file ? account.mode === 'account' ? 'Drawing file stays local · account tickets are saved separately' : 'Local preview · changes are not uploaded' : 'Ground floor · Harbor House Residence'}</p></div><div className="heading-actions"><button className="button secondary" onClick={downloadFile} disabled={!file}><ArrowDownToLine size={16}/>Download</button><button className="button primary" onClick={() => document.getElementById('file-input').click()}><Upload size={16}/>Upload drawing</button><input id="file-input" type="file" accept="application/pdf,image/*" hidden onChange={chooseFile}/></div></div>
+        <div className="sheet-heading"><div><div className="eyebrow">ARCHITECTURAL <span>•</span> CURRENT REVISION</div><h1>{file?.name || 'Level 01 Floor Plan'}</h1><p>{file ? account.mode === 'account' ? 'Drawing file stays local · account tickets are saved separately' : 'Local preview · changes are not uploaded' : 'Ground floor · Harbor House Residence'}</p></div><div className="heading-actions"><button className="button secondary" onClick={savePlanData} title="Save tickets and markups from this plan"><ArrowDownToLine size={16}/>Save plan data</button><button className="button secondary" onClick={downloadFile} disabled={!file}><ArrowDownToLine size={16}/>Download</button><button className="button primary" onClick={() => document.getElementById('file-input').click()}><Upload size={16}/>Upload drawing</button><input id="file-input" type="file" accept="application/pdf,image/*" hidden onChange={chooseFile}/></div></div>
         <AccountConnection account={account} hasFile={Boolean(file)} onModeChange={changeTicketMode} onRevisionChange={changeRevision} />
         {account.mode === 'preview' && <section className="role-preview" aria-label="Ticket role preview">
           <div><label htmlFor="ticket-role">Preview ticket role</label>
