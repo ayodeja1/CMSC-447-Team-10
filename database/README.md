@@ -71,3 +71,14 @@ as the trusted owner. It removes this migration's policies, trigger, helper sche
 and grants; it does not restore arbitrary historical grants. RESTRICT dependency
 checks cause a transactional failure if unrelated dependencies have appeared.
 Keep account mode gated until the deployment is repaired and verified.
+
+## Read-only live preflight (2026-10-27)
+
+The dashboard SQL Editor executed `preflight.sql` inside a READ ONLY transaction
+on the team's SiteSync project. Results: all eight expected RLS tables present;
+zero public SECURITY DEFINER functions, public views/materialized views, existing
+scope policies, existing helper schemas, unsafe app roles, app-role memberships
+or scope column grants; migration owner has bypass privileges. The Data API
+schema picker showed `graphql_public` and `public` exposed, with no helper schema.
+No access settings were changed. These observations can become stale and are not
+a substitute for the migration's action-time guards or real account/API tests.
