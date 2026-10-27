@@ -38,3 +38,34 @@ the saved ignored backend environment keeps the gate false until verification.
 
 No elevation has occurred and no real sign-in workflow is yet marked passed.
 There is no evidence of a production defect in the checks completed so far.
+
+## Completed real Contractor session checks
+
+The user authorized temporary higher-role tests and supplied the existing test
+password for sign-in. No credential was written into source, documentation,
+configuration or logs. Real browser sign-in succeeded and listed the single
+authorized revision as Contractor.
+
+The viewer loaded only the assigned ticket, saved In Progress and a labelled
+test comment, then reloaded the saved status and author/comment joins. The
+separate authenticated API harness passed 17 checks, followed by eight final
+Contractor-scope checks using the same JWT (25 HTTP checks total). These include
+API and direct PostgREST denial of creation/details/completion/reassignment,
+unassigned-ticket access, and successful assigned progress/comments. Foreign-ID
+denials passed, but existence of the proposed unshared control fixture could
+not be owner-verified, so these do not establish existing cross-project isolation.
+
+The browser reloaded both persisted comments and the status. Browser sign-out
+cleared the tickets and returned the sign-in form. The independent API test
+session was signed out too. Final API checks confirmed Contractor and sole
+test-project access; no Manager/Admin grant was applied.
+
+## Remaining limitation
+
+The Supabase dashboard stopped reliably accepting editor input/navigation.
+A fresh window, reload, focus reset, supported query-link flow and table-editor
+fallback were attempted. No role mutation was treated as successful without
+verification. Manager/Admin end-to-end tests, membership-revocation/archive
+checks through real JWTs, and owner confirmation of the unshared control remain
+pending. Existing local/rollback-only database checks for these rules still pass.
+Keep main unmerged and the saved account gate false until verification finishes.

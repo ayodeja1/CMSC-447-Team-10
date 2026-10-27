@@ -123,3 +123,22 @@ remain necessary after policies and assigned application accounts are available.
 References:
 - [Supabase getUser](https://supabase.com/docs/reference/javascript/auth-getuser)
 - [Supabase RLS](https://supabase.com/docs/guides/database/postgres/row-level-security)
+
+## Opt-in authenticated live verification
+
+`npm run check:live-roles` reads SCRUM53_TEST_EMAIL and SCRUM53_TEST_PASSWORD
+from the process environment, immediately removes those environment entries,
+and signs in using a publishable key. Never put test credentials into a committed
+file or command example. It mutates only the labelled f530... test fixtures.
+Commands on stdin: contractor, manager, admin, restored, revoked, archived, quit.
+The same real JWT is used across phases to check current database authority.
+The owner must separately apply the approved role/membership/archive phases and
+ensure Contractor membership/unarchived state is restored on success or failure;
+the test user cannot change its own role. Quitting signs out the API session.
+
+Set SCRUM53_CONTROL_FIXTURE_CONFIRMED=true only after an owner query verifies
+the unshared control exists. Without that, foreign-ID denial results are not
+evidence of existing cross-project isolation. Only Contractor (17 HTTP checks)
+and the final Contractor scope recheck (8) have completed live so far. Browser
+progress/comments, reload persistence and logout also passed. Higher-role phases
+remain pending because the owner dashboard controls became unreliable.

@@ -90,3 +90,17 @@ not a claimed Supabase Storage upload. See sprint2-live-test-checklist.md.
 A separate request to temporarily cycle this same account through Project Manager
 and Admin, restoring Contractor afterwards, is awaiting confirmation. No role
 elevation has been performed. Passwords remain private and are not recorded.
+
+## Real session results and current handoff
+
+Real Contractor sign-in, assigned-only loading, progress/comment saves, readable
+author joins and persistence after reload passed in the production viewer. The
+authenticated API/RLS harness passed 17 checks and eight final scope checks;
+browser sign-out cleared ticket access and its separate API session signed out.
+No higher-role grant was applied. The user approved temporary role cycling, but
+the dashboard controls stopped responding reliably, preventing verified owner
+role changes. Higher-role/JWT revocation/archive checks remain pending, not failed
+application checks. The account is confirmed Contractor with one test membership.
+The optional harness is backend/test/live-role-check.mjs; it holds credentials
+in memory, uses a publishable key plus the real user JWT for assertions, and
+never changes roles itself. See the live checklist for exact limits.
