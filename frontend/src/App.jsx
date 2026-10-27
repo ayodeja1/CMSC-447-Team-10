@@ -2,6 +2,10 @@ import { useEffect, useReducer, useRef, useState } from 'react'
 import { Document, Page, pdfjs } from 'react-pdf'
 import DrawingSurface from './DrawingSurface.jsx'
 import TicketDialog from './TicketDialog.jsx'
+import TicketDetails from './TicketDetails.jsx'
+import AccountConnection from './AccountConnection.jsx'
+import useAccountTickets from './useAccountTickets.js'
+import { canTicketAction, ticketRoles } from './ticketPermissions.js'
 import { initialTickets, ticketReducer, ticketsForPage } from './tickets.js'
 import { emptyHistory, markupReducer } from './markup.js'
 import {
@@ -26,7 +30,13 @@ const demoDrawing = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height
 function App() {
   const [file, setFile] = useState(null)
   const [tool, setTool] = useState('pan')
-  const [ticketState, dispatchTicket] = useReducer(ticketReducer, initialTickets)
+  const [previewRole, setRole] = useState('member')
+  const account = useAccountTickets()
+  const role = account.mode === 'account' ? account.role || 'viewer' : previewRole
+  const canCreateForRole = canTicketAction(role, 'add') && (account.mode === 'preview' || Boolean(account.role))
+  const canPlaceTicket = canCreateForRole && !account.loading && !account.busy
+  const [previewTicketState, dispatchTicket] = useReducer(ticketReducer, initialTickets)
+  const ticketState = account.mode === 'account' ? { items: account.items } : previewTicketState
   const [pendingPosition, setPendingPosition] = useState(null)
   const [selectedTicketId, setSelectedTicketId] = useState(null)
   const [ticketMessage, setTicketMessage] = useState('')
@@ -70,7 +80,7 @@ function App() {
     if (!allowed) { setError('Choose a PDF or image file.'); return }
     setFile(selected); setPage(1); setPageCount(1); setPageRatio(1600 / 1100); resetView(); setError(''); endPan()
     setDrawingReady(false); setDocumentVersion(value => value + 1); dispatchMarkup({ type: 'reset' }); setTool('pan')
-    dispatchTicket({ type: 'reset' }); setSelectedTicketId(null); setPendingPosition(null); setTicketMessage('')
+    account.resetDrawing(); dispatchTicket({ type: 'reset' }); setSelectedTicketId(null); setPendingPosition(null); setTicketMessage('')
   }
 
   function changePage(nextPage) {
@@ -80,15 +90,49 @@ function App() {
     setSelectedTicketId(null); setPendingPosition(null); setTicketMessage('')
   }
 
-  function createTicket(details) {
-    dispatchTicket({ type: 'add', page, position: pendingPosition, ...details })
+  async function createTicket(details) {
+    if (!canPlaceTicket || !pendingPosition) return false
+    if (account.mode === 'account') {
+      setTicketMessage('')
+      const ticket = await account.create(details, pendingPosition, page)
+      if (!ticket) return false
+      setSelectedTicketId(ticket.id); setPendingPosition(null); setTool('pan')
+      setTicketMessage('Ticket saved to this drawing.')
+      return true
+    }
+    dispatchTicket({ type: 'add', role, page, position: pendingPosition, ...details })
     setSelectedTicketId(ticketState.nextId)
     setPendingPosition(null)
     setTool('pan')
     setTicketMessage(`Ticket ${ticketState.nextId} placed on page ${page}.`)
+    return true
   }
 
-  function selectTool(nextTool) { endPan(); setTool(nextTool) }
+  function changeRole(nextRole) {
+    if (!ticketRoles.includes(nextRole)) return
+    setRole(nextRole); setPendingPosition(null); setTicketMessage('')
+    if (tool === 'ticket') selectTool('pan')
+  }
+  function resetTicketInteraction() {
+    setPendingPosition(null); setSelectedTicketId(null); setTicketMessage(''); selectTool('pan')
+  }
+  function changeTicketMode(nextMode) { resetTicketInteraction(); account.setMode(nextMode) }
+  function changeRevision(id) { resetTicketInteraction(); void account.selectRevision(id) }
+  async function ticketAction(action) {
+    if (account.mode === 'account') {
+      setTicketMessage('')
+      const success = await account.action(action)
+      if (success) setTicketMessage('Ticket saved.')
+      return success
+    }
+    dispatchTicket({ ...action, role })
+    setTicketMessage('Ticket updated.')
+    return true
+  }
+  function selectTool(nextTool) {
+    if (nextTool === 'ticket' && !canPlaceTicket) return
+    endPan(); setTool(nextTool)
+  }
   function editMarkup(type) { dispatchMarkup({ type, page }) }
   function markupKeyboard(event) {
     if (event.target !== event.currentTarget || !(event.ctrlKey || event.metaKey)) return
@@ -141,20 +185,29 @@ function App() {
         <button className="sheet-item"><span className="sheet-code">A-201</span><span>Exterior Elevations</span></button>
         <div className="sheet-group muted-group">STRUCTURAL <ChevronDown size={13} /></div>
       </div>
-      <div className="sidebar-bottom"><button className="nav-item"><Settings2 size={17} />Settings</button><div className="profile"><div className="profile-avatar">RC</div><div><strong>Rukvith Challa</strong><small>Project member</small></div><MoreHorizontal size={18} /></div></div>
+      <div className="sidebar-bottom"><button className="nav-item"><Settings2 size={17} />Settings</button><div className="profile"><div className="profile-avatar">{account.mode === 'account' ? 'A' : 'RC'}</div><div><strong>{account.mode === 'account' ? account.user ? 'Account session' : 'Signed out' : 'Rukvith Challa'}</strong><small>{account.mode === 'account' ? 'Access is assigned per drawing' : 'Project member'}</small></div><MoreHorizontal size={18} /></div></div>
     </aside>
 
     <main className="main-area">
       <header className="topbar"><div className="breadcrumbs"><span>Harbor House</span><ChevronRight size={15} /><span>Sheets</span><ChevronRight size={15} /><strong>A-101</strong></div><div className="top-actions"><button className="icon-button" aria-label="Search"><Search size={18} /></button><button className="icon-button" aria-label="Notifications"><Bell size={18} /><i className="notification-dot" /></button><div className="top-divider"/><button className="help-button"><CircleHelp size={17} />Help</button></div></header>
       <section className="content">
-        <div className="sheet-heading"><div><div className="eyebrow">ARCHITECTURAL <span>•</span> CURRENT REVISION</div><h1>{file?.name || 'Level 01 Floor Plan'}</h1><p>{file ? 'Local preview · changes are not uploaded' : 'Ground floor · Harbor House Residence'}</p></div><div className="heading-actions"><button className="button secondary" onClick={downloadFile} disabled={!file}><ArrowDownToLine size={16}/>Download</button><button className="button primary" onClick={() => document.getElementById('file-input').click()}><Upload size={16}/>Upload drawing</button><input id="file-input" type="file" accept="application/pdf,image/*" hidden onChange={chooseFile}/></div></div>
+        <div className="sheet-heading"><div><div className="eyebrow">ARCHITECTURAL <span>•</span> CURRENT REVISION</div><h1>{file?.name || 'Level 01 Floor Plan'}</h1><p>{file ? account.mode === 'account' ? 'Drawing file stays local · account tickets are saved separately' : 'Local preview · changes are not uploaded' : 'Ground floor · Harbor House Residence'}</p></div><div className="heading-actions"><button className="button secondary" onClick={downloadFile} disabled={!file}><ArrowDownToLine size={16}/>Download</button><button className="button primary" onClick={() => document.getElementById('file-input').click()}><Upload size={16}/>Upload drawing</button><input id="file-input" type="file" accept="application/pdf,image/*" hidden onChange={chooseFile}/></div></div>
+        <AccountConnection account={account} hasFile={Boolean(file)} onModeChange={changeTicketMode} onRevisionChange={changeRevision} />
+        {account.mode === 'preview' && <section className="role-preview" aria-label="Ticket role preview">
+          <div><label htmlFor="ticket-role">Preview ticket role</label>
+            <select id="ticket-role" value={role} onChange={event => changeRole(event.target.value)}>
+              <option value="viewer">Viewer</option><option value="member">Member</option><option value="admin">Admin</option>
+            </select>
+          </div>
+          <p>Local role preview · Viewer reads; Member creates, comments and updates progress; Admin also edits and closes tickets. Roles are simulated until account permissions are connected.</p>
+        </section>}
         <div className="viewer-card">
-          <div className="viewer-toolbar"><div className="toolbar-left"><div className="sheet-pill"><FileText size={15}/><span>{file?.name || 'A-101'}</span><ChevronDown size={14}/></div><span className="toolbar-separator"/><div className="drawing-tools" role="group" aria-label="Drawing tools"><button className={`tool-button ${tool === 'pan' ? 'active-tool' : ''}`} aria-label="Pan drawing" title="Pan drawing" aria-pressed={tool === 'pan'} onClick={() => selectTool('pan')}><Move size={16}/></button><button className={`tool-button ${tool === 'markup' ? 'active-tool' : ''}`} aria-label="Freehand markup" title="Freehand markup" disabled={!drawingReady} aria-pressed={tool === 'markup'} onClick={() => selectTool('markup')}><Pencil size={16}/></button><button className={`tool-button ${tool === 'ticket' ? 'active-tool' : ''}`} aria-label="Place ticket" title="Place ticket" disabled={!drawingReady} aria-pressed={tool === 'ticket'} onClick={() => selectTool('ticket')}><MapPin size={16}/></button><span className="toolbar-separator"/><button className="tool-button" aria-label="Undo markup" title="Undo markup" disabled={!history.past.length} onClick={() => editMarkup('undo')}><Undo2 size={16}/></button><button className="tool-button" aria-label="Redo markup" title="Redo markup" disabled={!history.future.length} onClick={() => editMarkup('redo')}><Redo2 size={16}/></button><button className="tool-button" aria-label="Clear page markups" title="Clear page markups (can be undone)" disabled={!history.present.length} onClick={() => editMarkup('clear')}><Trash2 size={16}/></button></div></div>
+          <div className="viewer-toolbar"><div className="toolbar-left"><div className="sheet-pill"><FileText size={15}/><span>{file?.name || 'A-101'}</span><ChevronDown size={14}/></div><span className="toolbar-separator"/><div className="drawing-tools" role="group" aria-label="Drawing tools"><button className={`tool-button ${tool === 'pan' ? 'active-tool' : ''}`} aria-label="Pan drawing" title="Pan drawing" aria-pressed={tool === 'pan'} onClick={() => selectTool('pan')}><Move size={16}/></button><button className={`tool-button ${tool === 'markup' ? 'active-tool' : ''}`} aria-label="Freehand markup" title="Freehand markup" disabled={!drawingReady} aria-pressed={tool === 'markup'} onClick={() => selectTool('markup')}><Pencil size={16}/></button><button className={`tool-button ${tool === 'ticket' ? 'active-tool' : ''}`} aria-label="Place ticket" title={canPlaceTicket ? "Place ticket" : account.mode === 'account' && !account.role ? "Sign in and select an assigned drawing" : role === 'viewer' ? "Your drawing access is read-only" : role === 'contractor' ? "Project Managers and Admins create tickets" : "Wait for the current request to finish"} disabled={!drawingReady || !canPlaceTicket} aria-pressed={tool === 'ticket'} onClick={() => selectTool('ticket')}><MapPin size={16}/></button><span className="toolbar-separator"/><button className="tool-button" aria-label="Undo markup" title="Undo markup" disabled={!history.past.length} onClick={() => editMarkup('undo')}><Undo2 size={16}/></button><button className="tool-button" aria-label="Redo markup" title="Redo markup" disabled={!history.future.length} onClick={() => editMarkup('redo')}><Redo2 size={16}/></button><button className="tool-button" aria-label="Clear page markups" title="Clear page markups (can be undone)" disabled={!history.present.length} onClick={() => editMarkup('clear')}><Trash2 size={16}/></button></div></div>
             <div className="toolbar-right"><button className="zoom-button" onClick={() => zoomBy(-0.1)} disabled={zoom <= 0.5} aria-label="Zoom out"><Minus size={16}/></button><button className="zoom-value" onClick={resetView} title="Reset zoom and pan" aria-label="Reset zoom and pan">{Math.round(zoom * 100)}%</button><button className="zoom-button" onClick={() => zoomBy(0.1)} disabled={zoom >= 3} aria-label="Zoom in"><Plus size={16}/></button><span className="toolbar-separator"/><button className="tool-button" onClick={resetView} title="Fit drawing"><RotateCcw size={16}/></button><button className="tool-button" onClick={downloadFile} disabled={!file} title="Download"><ArrowDownToLine size={16}/></button></div>
           </div>
           <div className="drawing-stage" ref={viewerRef} tabIndex={0} aria-label="Drawing viewer" onKeyDown={markupKeyboard} onPointerDown={startPan} onPointerMove={movePan} onPointerUp={endPan} onPointerCancel={endPan} onLostPointerCapture={endPan} style={{ cursor: tool !== 'pan' ? 'crosshair' : dragging ? 'grabbing' : 'grab' }}>
             {error && <div className="error-banner" role="alert">{error}</div>}
-            <DrawingSurface resetKey={`${documentVersion}-${page}-${tool}`} ready={drawingReady} tickets={pageTickets} selectedTicketId={selectedTicketId} onPlaceTicket={setPendingPosition} onSelectTicket={setSelectedTicketId} width={fitWidth} ratio={pageRatio} zoom={zoom} pan={pan} tool={tool} marks={history.present} onStroke={stroke => dispatchMarkup({ type: 'add', page, stroke })}>
+            <DrawingSurface resetKey={`${documentVersion}-${page}-${tool}`} ready={drawingReady} tickets={pageTickets} selectedTicketId={selectedTicketId} onPlaceTicket={point => { if (canPlaceTicket) setPendingPosition(point) }} onSelectTicket={setSelectedTicketId} width={fitWidth} ratio={pageRatio} zoom={zoom} pan={pan} tool={tool} marks={history.present} onStroke={stroke => dispatchMarkup({ type: 'add', page, stroke })}>
               {!file ? <img className="sample-drawing" src={`data:image/svg+xml,${encodeURIComponent(demoDrawing)}`} alt="Sample architectural floor plan drawing" draggable="false"/> : isPdf ? <Document key={`${file.name}-${file.lastModified}`} file={file} onLoadSuccess={({ numPages }) => setPageCount(numPages)} onLoadError={() => setError('This PDF could not be opened. Try another file.')} loading={<div className="loading" role="status">Opening drawing…</div>} error={<div className="loading">Choose another PDF or image to continue.</div>}><Page pageNumber={page} width={fitWidth} onLoadSuccess={loadedPage => { const viewport = loadedPage.getViewport({ scale: 1 }); setPageRatio(viewport.width / viewport.height) }} onLoadError={() => setError('This PDF page could not be loaded. Try another page or file.')} onRenderError={() => setError('This PDF page could not be rendered. Try another page or file.')} loading={<div className="loading" role="status">Rendering page…</div>} onRenderSuccess={() => setDrawingReady(true)} renderTextLayer={false} renderAnnotationLayer={false} /></Document> : <img key={previewUrl} className="image-drawing" src={previewUrl || undefined} onLoad={event => { setPageRatio(event.currentTarget.naturalWidth / event.currentTarget.naturalHeight); setDrawingReady(true) }} onError={() => setError('This image could not be opened. Try a PNG, JPEG, or another drawing.')} alt={file.name} draggable="false" />}
             </DrawingSurface>
             {!file && <div className="sample-badge">SAMPLE DRAWING · Upload a PDF or image to preview your sheet</div>}
@@ -164,14 +217,10 @@ function App() {
         </div>
         {ticketMessage && <p className="ticket-message" role="status">{ticketMessage}</p>}
         {tool === 'ticket' && <div className="ticket-placement-hint">Click a location on the drawing to place a ticket. <button className="button secondary" disabled={!drawingReady} onClick={() => setPendingPosition({ x: 0.5, y: 0.5 })}>Place at center</button></div>}
-        {selectedTicket && <aside className="ticket-details" aria-label="Ticket details">
-          <div className="ticket-details-heading"><strong>Ticket {selectedTicket.id} · Page {selectedTicket.page}</strong><button className="button secondary" onClick={() => setSelectedTicketId(null)}>Close ticket details</button></div>
-          <h2>{selectedTicket.title}</h2><p>{selectedTicket.description || 'No description provided.'}</p>
-          <small>Local ticket · retained only while this drawing stays open</small>
-        </aside>}
-        {pendingPosition && <TicketDialog page={page} onCreate={createTicket} onCancel={() => setPendingPosition(null)} />}
+        {selectedTicket && <TicketDetails key={`${documentVersion}-${account.mode}-${account.revisionId}-${selectedTicket.id}-${role}`} ticket={selectedTicket} role={role} preview={account.mode === 'preview'} busy={account.busy || account.loading} onAction={ticketAction} onClose={() => setSelectedTicketId(null)} />}
+        {pendingPosition && canCreateForRole && <TicketDialog account={account.mode === 'account'} page={page} onCreate={createTicket} onCancel={() => setPendingPosition(null)} />}
         <div className="details-row"><div className="sheet-details"><div className="detail-icon"><FileImage size={18}/></div><div><strong>Sheet information</strong><span>{file ? 'Local drawing · discipline and scale are not specified' : <>Sample metadata <b>·</b> Architectural <b>·</b> Scale: 1/8&quot; = 1&apos;-0&quot;</>}</span></div></div><button className="details-toggle">View details <ChevronDown size={15}/></button></div>
-        <div className="upload-hint"><span>Tip: Use Pan, Freehand markup, or Place ticket. Tickets and markups stay in this tab; downloads contain the original file.</span><button onClick={() => document.getElementById('file-input').click()}>Choose a drawing <Upload size={14}/></button></div>
+        <div className="upload-hint"><span>{account.mode === 'account' ? 'Account tickets use the selected saved drawing. Markups stay in this tab; downloads contain the original file.' : 'Tip: Use Pan, Freehand markup, or Place ticket. Tickets and markups stay in this tab; downloads contain the original file.'}</span><button onClick={() => document.getElementById('file-input').click()}>Choose a drawing <Upload size={14}/></button></div>
       </section>
     </main>
   </div>

@@ -100,3 +100,71 @@ IDs, coordinate validation, and document resets, alongside toolbar history
 checks. In the browser, create and reopen a ticket, cancel another, navigate
 PDF pages, zoom/pan, and switch files. Confirm existing markup still works.
 Persistence and role-based ticket interactions are not implemented here.
+
+## SCRUM-53 local role interaction preview
+
+The Jira title does not define a role matrix. This implementation uses a
+**provisional** Viewer / Member / Admin policy for review:
+
+- Viewer: open pins and read details, status and comments.
+- Member: also create tickets, comment, and change progress between Open,
+  In progress and Ready for review.
+- Admin: also edit title/description and close or reopen tickets.
+- Members cannot change the status of closed tickets. Comments remain available
+  to members and admins on closed tickets for follow-up discussion.
+
+Use **Preview ticket role** above the viewer to exercise each role. Switching
+roles preserves tickets, but discards unsaved comment/edit drafts and exits ticket
+placement. Switching files or reloading clears the local tickets and comments.
+Editing preserves a pin's location, page and ID; cancelling an edit changes nothing.
+
+This selector simulates roles. It does not authenticate a user, grant real
+account privileges, or enforce access against a malicious browser client.
+The mutation reducer checks the supplied preview role as well as the visible UI.
+A future API must authenticate the user and enforce the team-approved policy
+independently. Backend account authorization belongs to the separate account and
+permission work; no server or authentication framework is introduced here.
+The proposed role matrix still needs team confirmation before production use.
+
+Validation: all 16 tests cover role-denied mutations, unknown roles, admin-only
+editing/closure, closed-ticket restrictions, input limits, comments, target
+isolation, resets and existing placement/markup behavior. Browser checks cover
+member comments/progress, viewer read-only controls, admin edit/close/reopen,
+member restrictions on closed tickets and cancelled edits.
+
+
+## Account-connected ticket integration (SCRUM-53)
+
+Choose **Account tickets** to sign in with an application Auth account, upload
+the matching local PDF/image and choose one of the drawings assigned to that
+account. A Supabase Dashboard collaborator invitation does not create or grant
+an application user role automatically.
+
+In Account tickets mode, roles come from the server; the preview role selector
+is hidden. Creation, comments, edits and status changes are applied locally
+only after a successful server response. Failed creates keep the form draft.
+Expired/revoked access clears account data and disables ticket changes.
+**Reload drawing tickets** refreshes data after a conflict. Switching files
+clears the selected saved-drawing association; select the correct drawing again.
+Drawing files and freehand markups are still local.
+
+Local preview continues to work independently and never claims to save account
+tickets. Switching to it is an explicit user action, never an error fallback.
+
+Start the backend separately and use the exact configured origin. See
+[backend setup](../backend/README.md) and
+[database requirements](../database/scrum-53-contract.md). No live database
+configuration or policies have been applied by this branch.
+
+Validation now includes 23 frontend tests and 11 server tests, plus the
+production browser fixture flow described in the review handoff. The normal
+production-bundle size warning is nonblocking; the build succeeds.
+
+
+Account mode now matches the observed SiteSync schema: Contractor, Project
+Manager and Admin; project membership controls drawing access. Contractors
+see only assigned tickets, can comment and move progress to Review. Managers
+and Admins can create/edit and mark Complete or reopen. This operation policy
+remains for team review. Unlike the local preview, database-backed ticket
+details require a description (up to 4,000 characters) and a title up to 120.
+The actual database uses Open, In Progress, Review and Complete status labels.

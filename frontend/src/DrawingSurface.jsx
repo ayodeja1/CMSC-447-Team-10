@@ -48,8 +48,8 @@ export default function DrawingSurface({ width, ratio, zoom, pan, tool, marks, o
     </svg>
     {ready && tickets.map(ticket => <button key={ticket.id} type="button"
       className={`ticket-pin ${selectedTicketId === ticket.id ? 'selected-pin' : ''}`}
-      aria-label={`Open ticket ${ticket.id}: ${ticket.title}`} title={`Ticket ${ticket.id}: ${ticket.title}`}
+      aria-label={`Open ticket ${ticket.number || ticket.id}: ${ticket.title}`} title={`Ticket ${ticket.number || ticket.id}: ${ticket.title}`}
       style={{ left: `${ticket.position.x * 100}%`, top: `${ticket.position.y * 100}%`, transform: `translate(-50%, -50%) scale(${1 / zoom})` }}
-      onPointerDown={event => event.stopPropagation()} onClick={() => onSelectTicket(ticket.id)}>{ticket.id}</button>)}
+      onPointerDown={event => event.stopPropagation()} onClick={() => onSelectTicket(ticket.id)}>{ticket.number || ticket.id}</button>)}
   </div>
 }

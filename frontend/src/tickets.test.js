@@ -2,11 +2,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { initialTickets, ticketReducer, ticketsForPage } from './tickets.js'
 
-const draft = { type: 'add', title: '  Repair door  ', description: '  Hinge is loose  ', page: 1, position: { x: 0.25, y: 0.75 } }
+const draft = { type: 'add', role: 'member', title: '  Repair door  ', description: '  Hinge is loose  ', page: 1, position: { x: 0.25, y: 0.75 } }
 
 test('ticket creation preserves the drawing position and trims text', () => {
   const state = ticketReducer(initialTickets, draft)
-  assert.deepEqual(state.items[0], { id: 1, title: 'Repair door', description: 'Hinge is loose', page: 1, position: { x: 0.25, y: 0.75 } })
+  assert.deepEqual(state.items[0], { id: 1, title: 'Repair door', description: 'Hinge is loose', status: 'open', comments: [], page: 1, position: { x: 0.25, y: 0.75 } })
   assert.equal(state.nextId, 2)
   assert.equal(initialTickets.items.length, 0)
 })
