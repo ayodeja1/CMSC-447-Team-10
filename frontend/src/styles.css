@@ -62,3 +62,12 @@
 .ticket-comments{padding-left:20px;font-size:12px}.ticket-comments li{padding:8px 0;border-bottom:1px solid #edf0f1}.ticket-comments p{margin:6px 0 0}
 .ticket-comment-form{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin:14px 0}
 .ticket-comment-form label{font-size:12px;font-weight:600}.ticket-comment-form textarea{width:100%;padding:10px;border:1px solid #bfcbd1;border-radius:6px;font:inherit;resize:vertical}
+
+.account-connection{margin-bottom:14px;padding:14px;border:1px solid #d8e2e6;background:#fff;border-radius:9px;font-size:12px}
+.account-connection p{color:#64717a;line-height:1.6}.connection-modes,.connection-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.connection-modes button[aria-pressed=true]{background:#fbf1ed;border-color:#c76f51;color:#95482f}
+.account-sign-in{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin:12px 0}
+.account-sign-in label,.drawing-access-label{display:flex;flex-direction:column;gap:6px;font-weight:600}
+.account-sign-in input,.drawing-access-label select{padding:8px;border:1px solid #bfcbd1;border-radius:6px;font:inherit;max-width:100%}
+.drawing-access-label{margin-top:12px;max-width:480px}.account-connection .connection-error{color:#a33d28}
+@media(max-width:600px){.account-sign-in{flex-direction:column;align-items:stretch}.account-sign-in input{width:100%}}

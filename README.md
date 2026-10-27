@@ -93,9 +93,11 @@ for setup and current scope.
 
 ## Backend
 
-**Technology selection pending team decision.**
+**Review integration: Express + TypeScript + Supabase from the published
+SCRUM-54 scaffold, extended on the SCRUM-53 draft branch. Live schema and
+permission setup remain pending review.**
 
-Backend code will live in [backend/](backend/). See
+Backend code lives in [backend/](backend/). See
 [backend/README.md](backend/README.md).
 
 ## Database
@@ -115,11 +117,10 @@ Documents are added as they are produced during the semester.
 
 ## Testing
 
-**Technology selection pending team decision.**
-
 The frontend has a production build check and a manual drawing-viewer
-verification checklist in [frontend/README.md](frontend/README.md). The team
-has not yet selected an automated testing framework. See
+verification checklist in [frontend/README.md](frontend/README.md). The frontend
+uses Node's built-in test runner and the backend uses it through tsx; run the
+commands in the respective READMEs. See
 [tests/README.md](tests/README.md).
 
 ## Setup Instructions

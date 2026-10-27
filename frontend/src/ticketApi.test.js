@@ -1,0 +1,67 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { ticketRequest, readSession, readTicket, readTickets, readComment, requestContext, TicketApiError } from './ticketApi.js'
+
+const revision = '11111111-1111-4111-8111-111111111111'
+const otherRevision = '22222222-2222-4222-8222-222222222222'
+const id = '33333333-3333-4333-8333-333333333333'
+const author = '44444444-4444-4444-8444-444444444444'
+const row = { id, revision_id: revision, page_no: 2, x_norm: 0.3, y_norm: 0.5, title: 'Repair door', description: '', status: 'open', comments: [] }
+
+test('requests use same-origin sessions and do not manufacture a client role', async () => {
+  let sent
+  const result = await ticketRequest('/tickets/' + id, { method: 'PATCH', body: { status: 'in_progress' } }, async (url, options) => {
+    sent = { url, options }; return { ok: true, json: async () => ({ ticket: row }) }
+  })
+  assert.equal(sent.url, '/api/tickets/' + id)
+  assert.equal(sent.options.credentials, 'same-origin')
+  assert.deepEqual(JSON.parse(sent.options.body), { status: 'in_progress' })
+  assert.ok(!('Authorization' in sent.options.headers))
+  assert.deepEqual(result, { ticket: row })
+})
+
+test('unavailable, denied, and malformed APIs throw without a local-success fallback', async () => {
+  await assert.rejects(ticketRequest('/session', {}, async () => { throw new Error('offline') }), TicketApiError)
+  await assert.rejects(ticketRequest('/session', {}, async () => ({ ok: false, status: 403, json: async () => ({ error: 'Access revoked' }) })), error => error.status === 403)
+  await assert.rejects(ticketRequest('/session', {}, async () => ({ ok: true, status: 200, json: async () => { throw new Error('HTML') } })), TicketApiError)
+})
+
+test('session normalization rejects unknown roles, duplicate drawings and malformed identities', () => {
+  const session = readSession({ user: { id: author, extra: 'ignored' }, revisions: [{ id: revision, label: 'Ground floor', role: 'member' }] })
+  assert.deepEqual(session.user, { id: author })
+  for (const data of [
+    { user: { id: 'bad' }, revisions: [] },
+    { user: { id: author }, revisions: [{ id: revision, label: 'X', role: 'owner' }] },
+    { user: { id: author }, revisions: [{ id: revision, label: 'X', role: 'admin' }, { id: revision, label: 'Y', role: 'viewer' }] },
+  ]) assert.throws(() => readSession(data), TicketApiError)
+})
+
+test('server ticket IDs remain separate from visible pin numbers and drawing scope', () => {
+  const ticket = readTicket(row, revision, 7)
+  assert.equal(ticket.id, id); assert.equal(ticket.number, 7); assert.equal(ticket.page, 2)
+  assert.deepEqual(ticket.position, { x: 0.3, y: 0.5 })
+  assert.throws(() => readTicket(row, otherRevision, 1), TicketApiError)
+  for (const invalid of [{ status: 'invented' }, { page_no: 0 }, { x_norm: 1.2 }, { description: null }, { title: '' }, { comments: null }]) {
+    assert.throws(() => readTicket({ ...row, ...invalid }, revision, 1), TicketApiError)
+  }
+  assert.throws(() => readTickets({ tickets: [row, row], role: 'member' }, revision), TicketApiError)
+})
+
+test('comments require server identity and a valid role; duplicate comments are refused', () => {
+  const comment = { id, author_id: author, author_role: 'member', text: 'Started' }
+  assert.deepEqual(readComment(comment), { id, authorId: author, role: 'member', text: 'Started' })
+  assert.throws(() => readComment({ ...comment, author_role: 'owner' }), TicketApiError)
+  assert.throws(() => readTicket({ ...row, comments: [comment, comment] }, revision, 1), TicketApiError)
+})
+
+test('late responses are invalidated on a drawing, account or mode switch', async () => {
+  const context = requestContext()
+  const old = context.capture()
+  let release
+  const pending = new Promise(resolve => { release = resolve })
+  const result = pending.then(value => context.current(old) ? value : null)
+  context.invalidate()
+  release('stale ticket')
+  assert.equal(await result, null)
+  assert.equal(context.current(context.capture()), true)
+})

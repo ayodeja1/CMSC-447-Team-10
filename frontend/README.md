@@ -131,3 +131,31 @@ editing/closure, closed-ticket restrictions, input limits, comments, target
 isolation, resets and existing placement/markup behavior. Browser checks cover
 member comments/progress, viewer read-only controls, admin edit/close/reopen,
 member restrictions on closed tickets and cancelled edits.
+
+
+## Account-connected ticket integration (SCRUM-53)
+
+Choose **Account tickets** to sign in with an application Auth account, upload
+the matching local PDF/image and choose one of the drawings assigned to that
+account. A Supabase Dashboard collaborator invitation does not create or grant
+an application user role automatically.
+
+In Account tickets mode, roles come from the server; the preview role selector
+is hidden. Creation, comments, edits and status changes are applied locally
+only after a successful server response. Failed creates keep the form draft.
+Expired/revoked access clears account data and disables ticket changes.
+**Reload drawing tickets** refreshes data after a conflict. Switching files
+clears the selected saved-drawing association; select the correct drawing again.
+Drawing files and freehand markups are still local.
+
+Local preview continues to work independently and never claims to save account
+tickets. Switching to it is an explicit user action, never an error fallback.
+
+Start the backend separately and use the exact configured origin. See
+[backend setup](../backend/README.md) and
+[database requirements](../database/scrum-53-contract.md). No live database
+configuration or policies have been applied by this branch.
+
+Validation now includes 22 frontend tests and 11 server tests, plus the
+production browser fixture flow described in the review handoff. The normal
+production-bundle size warning is nonblocking; the build succeeds.
