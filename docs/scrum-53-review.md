@@ -2,9 +2,9 @@
 
 ## Current deliverable
 
-Local frontend ticket interactions are implemented on the separate
-SCRUM-53 branch. No SCRUM-53 code has been pushed to GitHub or merged.
-SCRUM-52's branch and Jira item are unchanged.
+Frontend ticket interactions are implemented on a separate SCRUM-53 branch
+for publication and review. The role preview is not production authorization.
+The ticket-placement dependency is tracked separately under SCRUM-52.
 
 The provisional policy for team review is:
 
@@ -68,5 +68,5 @@ account roles, real users or credentials were introduced by this task.
 
 Ready for frontend interaction review, with account integration explicitly
 pending. Keep Jira In Review rather than Done until the team accepts the scope
-and resolves the authorization dependency. Do not push or merge this branch
-without further user instruction.
+and resolves the authorization dependency. Keep this branch unmerged until the team confirms the policy and account
+authorization is integrated or the frontend-only review scope is accepted.
