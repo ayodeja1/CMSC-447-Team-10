@@ -28,6 +28,10 @@ export function readSession(data) {
   })
   return { user: { id: data.user.id }, revisions }
 }
+export function soleRevisionToLoad(revisions, { hasFile, user, revisionId, loading, busy, authBusy }) {
+  if (!hasFile || !user || revisionId || loading || busy || authBusy || revisions.length !== 1) return ''
+  return validId(revisions[0]?.id) ? revisions[0].id : ''
+}
 export function readComment(row) {
   if (!validId(row?.id) || !validId(row.author_id) || (row.author_role != null && !roles.includes(row.author_role)) ||
     typeof row.text !== 'string' || !row.text.trim() || row.text.length > 2000) throw new TicketApiError('Invalid comment response')
