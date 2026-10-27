@@ -56,11 +56,13 @@ no test accounts or project data remain. Ten read-only live API denial checks
 also pass. The local backend now has ignored configuration using only the
 existing publishable key.
 
-TICKET_AUTHORIZATION_READY stays false because SiteSync has zero Auth users,
-profiles, memberships, projects and revisions. Real JWT sign-in, allowed nested
-PostgREST reads and account-mode writes still require dedicated application test
-accounts and a test drawing. The deployed database role checks are not proof of
-those real session/API behaviors.
+The saved TICKET_AUTHORIZATION_READY setting stays false. One confirmed dedicated
+test account is now provisioned as Contractor in an isolated project, with one
+local test revision and two owner-seeded tickets. A live read-only role check
+confirmed one membership, one visible revision, one visible assigned ticket and
+zero unassigned tickets. A loopback-only verification process temporarily enables
+account mode so the user can sign in and live allowed-operation tests can run.
+No such signed-in API result is claimed yet.
 
 The current Jira status was observed as Done on 2026-10-27 and was preserved;
 its description now explicitly records the remaining live integration checks.
@@ -75,3 +77,16 @@ protection was disabled and no new test signup or permanent role grant was made.
 
 See [backend setup](../backend/README.md) and
 [observed schema/release checks](../database/scrum-53-contract.md).
+
+## Test-account setup continuation
+
+The user confirmed the account shown in the dashboard and approved its Contractor
+test role/project membership. Provisioning checked the exact confirmed Auth
+identity and refused to overwrite an existing profile or duplicate the test
+project. The account has one project membership. The PDF stays local, matching
+the existing account-mode design; its revision uses an explicit local-review URI,
+not a claimed Supabase Storage upload. See sprint2-live-test-checklist.md.
+
+A separate request to temporarily cycle this same account through Project Manager
+and Admin, restoring Contractor afterwards, is awaiting confirmation. No role
+elevation has been performed. Passwords remain private and are not recorded.

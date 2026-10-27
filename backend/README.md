@@ -72,9 +72,10 @@ concurrent manager/admin completion.
 
 SCRUM-14's reviewed migration is deployed: 11 policies, seven private helpers
 and one update guard, with RLS enabled on eight scope tables. Transaction-only
-role smoke checks passed and left no synthetic users/data behind. The project
-currently has no Auth users, application profiles, memberships, projects or
-revisions. Real sign-in and allowed PostgREST/API operations cannot yet be tested.
+role smoke checks passed and left no synthetic users/data behind. A dedicated confirmed test account has now been provisioned as Contractor in
+one isolated project, with one local-file revision and two owner-seeded tickets.
+The assigned ticket is visible; the unassigned control ticket is hidden. Real
+sign-in and allowed PostgREST/API operations are awaiting the user's sign-in.
 
 The local backend uses the existing project URL/publishable key in ignored
 `backend/.env`; `TICKET_AUTHORIZATION_READY` remains false. Do not disable RLS or
