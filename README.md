@@ -100,12 +100,12 @@ Backend code will live in [backend/](backend/). See
 
 ## Database
 
-The team uses Supabase PostgreSQL. Proposed SCRUM-14 permission migrations and
-local database tests are in [database/](database/). See
+The team uses Supabase PostgreSQL. The deployed SCRUM-14 permission migration
+and local database tests are in [database/](database/). See
 [database/README.md](database/README.md) for scope, deployment and rollback.
-The SCRUM-14 permission migration was applied to the shared project on 2026-10-27.
-Real signed-in Contractor verification passed; Project Manager/Admin,
-revocation and archived-project session checks remain pending.
+The migration was applied to the shared project on 2026-10-27. Real signed-in
+Contractor verification passed; Project Manager/Admin, revocation and
+archived-project session checks remain pending.
 
 ## Documentation
 
@@ -206,7 +206,7 @@ in [CONTRIBUTING.md](CONTRIBUTING.md).
 | Frontend framework selection | React + Vite for initial implementation |
 | Drawing viewer | Initial PDF/image viewer implemented in `frontend/` |
 | Backend framework selection | Pending team decision |
-| Database | Supabase PostgreSQL; SCRUM-14 permission migration proposed |
+| Database | Supabase PostgreSQL; SCRUM-14 migration deployed; Contractor JWT verified |
 
 ### Open team decisions
 

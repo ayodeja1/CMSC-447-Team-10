@@ -1,6 +1,6 @@
 # SiteSync database permissions (SCRUM-14)
 
-The team project uses Supabase PostgreSQL. This directory contains a proposed,
+The team project uses Supabase PostgreSQL. This directory contains the deployed,
 transactional permission migration for the existing SiteSync schema. It does not
 create the application tables or seed real accounts. The reviewed migration was
 applied to the shared SiteSync project with user authorization on 2026-10-27.
@@ -53,8 +53,9 @@ races, production load or real account provisioning.
 3. Obtain approval for the live access change, then execute the complete
    migration once through a trusted owner with BYPASSRLS. RLS stays enabled.
    The transaction aborts on existing target-table policies, prior column
-   grants, public SECURITY DEFINER functions, unsafe application role privileges
-   or an existing helper schema. Investigate rather than removing these guards.
+   grants, public SECURITY DEFINER functions, public views/materialized views,
+   unsafe application role privileges or an existing helper schema. Investigate
+   rather than removing these guards.
 4. Test with explicitly provisioned test accounts using their own JWTs and a
    publishable key. Exercise the SCRUM-53 API and actual nested PostgREST reads,
    reject anonymous/cross-project writes, and verify current membership/role
