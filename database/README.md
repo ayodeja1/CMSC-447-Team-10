@@ -2,8 +2,9 @@
 
 The team project uses Supabase PostgreSQL. This directory contains a proposed,
 transactional permission migration for the existing SiteSync schema. It does not
-create the application tables or seed real accounts. It has not been applied to
-the shared project.
+create the application tables or seed real accounts. The reviewed migration was
+applied to the shared SiteSync project with user authorization on 2026-10-27.
+Signed-in API verification remains pending; see the deployment results below.
 
 ## Access rules
 
@@ -82,3 +83,26 @@ or scope column grants; migration owner has bypass privileges. The Data API
 schema picker showed `graphql_public` and `public` exposed, with no helper schema.
 No access settings were changed. These observations can become stale and are not
 a substitute for the migration's action-time guards or real account/API tests.
+
+## Authorized deployment and verification (2026-10-27)
+
+The user authorized the live permission migration after reviewing its scope.
+The action-time read-only preflight passed, and existing grant/trigger metadata
+was saved locally before applying the transaction. The SQL Editor reported
+success. A separate catalog query confirmed 11 policies, seven helper functions,
+one update guard and RLS still enabled on all eight scope tables.
+
+`verify-deployed.sql` then exercised the installed policies with synthetic
+Contractor, Project Manager, Admin and nonmember identities inside a transaction
+that ended with ROLLBACK. Assigned progress/comment, manager create/completion,
+Admin reopen, Contractor detail/completion denial and nonmember isolation passed.
+The follow-up query confirmed zero Auth users, profiles, memberships, projects,
+revisions and tickets remained. These are owner-controlled role impersonation
+checks, not actual JWT sign-in or PostgREST allowed-operation tests.
+
+The SCRUM-53 live denial probe also passed for all eight anonymous table reads,
+an invalid Auth token and the unexposed helper schema. Its backend is locally
+configured using the existing publishable key; no service key was used. Keep
+`TICKET_AUTHORIZATION_READY=false` until dedicated test accounts, project data
+and real signed-in API checks are available. Do not rerun the one-time migration
+after deployment; its preflight intentionally refuses existing policies/schema.
