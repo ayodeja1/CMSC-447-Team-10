@@ -9,6 +9,8 @@ import { canTicketAction, ticketRoles } from './ticketPermissions.js'
 import { initialTickets, ticketReducer, ticketsForPage } from './tickets.js'
 import { emptyHistory, markupReducer } from './markup.js'
 import { exportPlanData } from './ticketApi.js'
+import PlanMembersDialog from './PlanMembersDialog.jsx'
+import { initialPlanMembers, planMemberReducer } from './planMembers.js'
 import {
   ArrowDownToLine, Bell, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown,
   CircleHelp, FileImage, FileText, FolderOpen, Layers3, Minus, MoreHorizontal,
@@ -43,6 +45,8 @@ function App() {
   const [ticketMessage, setTicketMessage] = useState('')
   const [drawingReady, setDrawingReady] = useState(true)
   const [markups, dispatchMarkup] = useReducer(markupReducer, {})
+  const [planMembers, dispatchPlanMembers] = useReducer(planMemberReducer, initialPlanMembers)
+  const [showMembersDialog, setShowMembersDialog] = useState(false)
   const [documentVersion, setDocumentVersion] = useState(0)
   const [page, setPage] = useState(1)
   const history = markups[page] || emptyHistory
@@ -211,7 +215,7 @@ function App() {
     <main className="main-area">
       <header className="topbar"><div className="breadcrumbs"><span>Harbor House</span><ChevronRight size={15} /><span>Sheets</span><ChevronRight size={15} /><strong>A-101</strong></div><div className="top-actions"><button className="icon-button" aria-label="Search"><Search size={18} /></button><button className="icon-button" aria-label="Notifications"><Bell size={18} /><i className="notification-dot" /></button><div className="top-divider"/><button className="help-button"><CircleHelp size={17} />Help</button></div></header>
       <section className="content">
-        <div className="sheet-heading"><div><div className="eyebrow">ARCHITECTURAL <span>•</span> CURRENT REVISION</div><h1>{file?.name || 'Level 01 Floor Plan'}</h1><p>{file ? account.mode === 'account' ? 'Drawing file stays local · account tickets are saved separately' : 'Local preview · changes are not uploaded' : 'Ground floor · Harbor House Residence'}</p></div><div className="heading-actions"><button className="button secondary" onClick={savePlanData} title="Save tickets and markups from this plan"><ArrowDownToLine size={16}/>Save plan data</button><button className="button secondary" onClick={downloadFile} disabled={!file}><ArrowDownToLine size={16}/>Download</button><button className="button primary" onClick={() => document.getElementById('file-input').click()}><Upload size={16}/>Upload drawing</button><input id="file-input" type="file" accept="application/pdf,image/*" hidden onChange={chooseFile}/></div></div>
+        <div className="sheet-heading"><div><div className="eyebrow">ARCHITECTURAL <span>•</span> CURRENT REVISION</div><h1>{file?.name || 'Level 01 Floor Plan'}</h1><p>{file ? account.mode === 'account' ? 'Drawing file stays local · account tickets are saved separately' : 'Local preview · changes are not uploaded' : 'Ground floor · Harbor House Residence'}</p></div><div className="heading-actions"><button className="button secondary" onClick={() => setShowMembersDialog(true)} title="View and manage plan members"><FileText size={16}/>Plan members ({planMembers.length})</button><button className="button secondary" onClick={savePlanData} title="Save tickets and markups from this plan"><ArrowDownToLine size={16}/>Save plan data</button><button className="button secondary" onClick={downloadFile} disabled={!file}><ArrowDownToLine size={16}/>Download</button><button className="button primary" onClick={() => document.getElementById('file-input').click()}><Upload size={16}/>Upload drawing</button><input id="file-input" type="file" accept="application/pdf,image/*" hidden onChange={chooseFile}/></div></div>
         <AccountConnection account={account} hasFile={Boolean(file)} onModeChange={changeTicketMode} onRevisionChange={changeRevision} />
         {account.mode === 'preview' && <section className="role-preview" aria-label="Ticket role preview">
           <div><label htmlFor="ticket-role">Preview ticket role</label>
@@ -239,6 +243,7 @@ function App() {
         {tool === 'ticket' && <div className="ticket-placement-hint">Click a location on the drawing to place a ticket. <button className="button secondary" disabled={!drawingReady} onClick={() => setPendingPosition({ x: 0.5, y: 0.5 })}>Place at center</button></div>}
         {selectedTicket && <TicketDetails key={`${documentVersion}-${account.mode}-${account.revisionId}-${selectedTicket.id}-${role}`} ticket={selectedTicket} role={role} preview={account.mode === 'preview'} busy={account.busy || account.loading} onAction={ticketAction} onClose={() => setSelectedTicketId(null)} />}
         {pendingPosition && canCreateForRole && <TicketDialog account={account.mode === 'account'} page={page} onCreate={createTicket} onCancel={() => setPendingPosition(null)} />}
+        {showMembersDialog && <PlanMembersDialog members={planMembers} role={role} onRemove={memberId => dispatchPlanMembers({ type: 'remove', memberId, role })} onClose={() => setShowMembersDialog(false)} />}
         <div className="details-row"><div className="sheet-details"><div className="detail-icon"><FileImage size={18}/></div><div><strong>Sheet information</strong><span>{file ? 'Local drawing · discipline and scale are not specified' : <>Sample metadata <b>·</b> Architectural <b>·</b> Scale: 1/8&quot; = 1&apos;-0&quot;</>}</span></div></div><button className="details-toggle">View details <ChevronDown size={15}/></button></div>
         <div className="upload-hint"><span>{account.mode === 'account' ? 'Account tickets use the selected saved drawing. Markups stay in this tab; downloads contain the original file.' : 'Tip: Use Pan, Freehand markup, or Place ticket. Tickets and markups stay in this tab; downloads contain the original file.'}</span><button onClick={() => document.getElementById('file-input').click()}>Choose a drawing <Upload size={14}/></button></div>
       </section>
