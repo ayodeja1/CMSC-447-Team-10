@@ -38,8 +38,9 @@ the production status flow. Additional edge checks are recorded in Jira.
 ## Account integration dependency
 
 SCRUM-14, “Enforce role based permissions,” is separately tracked in Jira and
-was still To Do when checked. The repository has no server implementation or
-chosen backend/database stack. Account creation is also separately tracked.
+is In Progress as of October 26, 2026, but still has no description of roles
+or allowed actions. The separate save-data branch now contains an Express /
+Supabase ticket-creation API. Account creation is also separately tracked.
 
 This frontend work must not be represented as completed account authorization.
 A browser-selected role, including the role on a reducer action, is untrusted.
@@ -70,3 +71,34 @@ Ready for frontend interaction review, with account integration explicitly
 pending. Keep Jira In Review rather than Done until the team accepts the scope
 and resolves the authorization dependency. Keep this branch unmerged until the team confirms the policy and account
 authorization is integrated or the frontend-only review scope is accepted.
+
+
+## Latest backend compatibility check
+
+Reviewed the save-data branch at commit d5da655 without modifying it.
+
+- Its only ticket route is POST /api/tickets. It verifies a Supabase bearer
+  session and inserts using the authenticated user's ID and RLS.
+- No session-role response or trusted project-membership lookup is implemented
+  in that branch. No status, details-update, comments or ticket-read route is
+  exposed. No membership/RLS migration is included for this client to verify.
+- Its payload uses revision_id, page_no, x_norm and y_norm. Integration needs a
+  real saved revision ID and server ticket ID; local sequential pin numbers
+  are not database IDs and must not be submitted as such.
+- Its validation allows titles up to 120 characters and requires a nonblank
+  description up to 4,000 characters. The agreed viewer scope allows titles up
+  to 150 characters and optional descriptions up to 2,000 characters. The team
+  needs one consistent API contract before wiring create or edit requests.
+- Do not send a preview role as proof of account access, manufacture revision
+  IDs, or treat local preview comments as authenticated authorship.
+
+Backend handoff needed: a trusted session/project-role source, an agreed ticket
+response/validation contract, authorized ticket reads, status/details mutations,
+and comment create/read operations. Each operation must enforce membership and
+the team-approved role matrix. Real session/RLS integration tests can run once
+those interfaces and test fixtures are available.
+
+Frontend review disposition is unchanged: interaction implementation complete
+for review; authenticated end-to-end authorization pending the separate account
+and permission implementation. No additional UI feature or backend schema was
+invented to mask that dependency.
