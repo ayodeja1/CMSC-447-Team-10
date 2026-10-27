@@ -156,6 +156,15 @@ Start the backend separately and use the exact configured origin. See
 [database requirements](../database/scrum-53-contract.md). No live database
 configuration or policies have been applied by this branch.
 
-Validation now includes 22 frontend tests and 11 server tests, plus the
+Validation now includes 23 frontend tests and 11 server tests, plus the
 production browser fixture flow described in the review handoff. The normal
 production-bundle size warning is nonblocking; the build succeeds.
+
+
+Account mode now matches the observed SiteSync schema: Contractor, Project
+Manager and Admin; project membership controls drawing access. Contractors
+see only assigned tickets, can comment and move progress to Review. Managers
+and Admins can create/edit and mark Complete or reopen. This operation policy
+remains for team review. Unlike the local preview, database-backed ticket
+details require a description (up to 4,000 characters) and a title up to 120.
+The actual database uses Open, In Progress, Review and Complete status labels.

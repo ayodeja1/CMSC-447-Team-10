@@ -1,94 +1,111 @@
-# Ticket API integration
+# Account-connected ticket API (SCRUM-53 draft)
 
 This branch extends the Express / TypeScript / Supabase scaffold published in
-SCRUM-54. The SCRUM-54 branch itself is unchanged. This integration is review
-code; it has not been applied to the team's Supabase project.
+SCRUM-54. That branch is unchanged. No remote database policy or data change
+has been applied by this implementation.
 
-## Local development
+## Local setup
 
-Run from the repository root:
+From the repository root:
 
     npm --prefix backend ci
     cp backend/.env.example backend/.env
     npm --prefix backend run dev
 
-Configure the project URL and **publishable** key locally. The application does
-not use an administrator/service-role key. The default frontend origin is
-http://127.0.0.1:5173; use exactly that host in the browser. Vite forwards /api
-to the local backend. For the production preview, set CLIENT_ORIGIN to
-http://127.0.0.1:4173. Both servers bind to loopback by default.
+Configure a Supabase project URL and publishable key locally. Secret and
+service-role keys are rejected. Keep TICKET_AUTHORIZATION_READY=false until
+the team's database policies and application-user access are reviewed and
+tested. Default frontend origin is http://127.0.0.1:5173; use that exact host
+with Vite's /api proxy. For the production preview use CLIENT_ORIGIN set to
+http://127.0.0.1:4173. The backend binds to loopback by default.
 
-Account sign-in is for an existing application user in Supabase Auth, not a
-Supabase Dashboard collaborator account. Account creation remains separate work.
+Application sign-in is for an existing Supabase Auth user linked to public.users,
+not a Dashboard collaborator login. Account creation remains separate work.
 
-## API
+## Observed project schema
 
-- POST /api/session: sign in with email/password; creates an opaque HttpOnly,
-  SameSite=Strict cookie. Passwords and Supabase access tokens are not returned
-  to browser JavaScript or logged.
-- GET /api/session: fresh authenticated user and assigned drawing revisions.
-- DELETE /api/session: invalidate this server session and expire its cookie.
-- GET /api/revisions/:revision/tickets: read tickets for an assigned drawing.
-- POST /api/tickets: create a ticket as a member/admin.
-- GET /api/tickets/:id: read a ticket with scoped drawing access.
-- PATCH /api/tickets/:id: member progress changes; admin details/closure/reopen.
-- POST /api/tickets/:id/comments: member/admin comment, with server-derived author.
+Read-only dashboard inspection found users -> roles and project_memberships,
+drawings -> drawing_revisions, tickets and comments. The stored role names are
+Contractor, Project Manager and Admin. The adapter now uses those tables instead
+of a hypothetical app_metadata role map.
 
-Bearer tokens remain supported for API clients. Cookies are checked by the
-server; cookie mutations also require the configured Origin. Session cookies
-are Secure when NODE_ENV=production; production requires HTTPS. Responses are
-not cached. Login attempts are rate-limited, session count/lifetime is bounded,
-and a server restart ends its in-memory sessions.
+On every request the API verifies the Supabase user, then reads the current
+application profile, is_active flag, role and project memberships. It obtains
+drawing revisions only from those projects. Admin has no membership bypass.
+Missing/inactive profiles, unknown roles and absent memberships deny access.
 
-The server calls Supabase getUser for every authenticated request. The proposed
-role source is admin-managed app_metadata.revision_roles, scoped by saved
-revision UUID. User-editable metadata and client-supplied roles/authors are
-never accepted. Missing roles deny access. See the database contract for the
-required role map and RLS rules; the team must confirm this contract.
+The proposed workflow for team review is:
+- Contractors read/comment/update progress only on tickets assigned to them.
+  They cannot create, edit details, or complete/reopen tickets.
+- Project Managers and Admins create/edit/comment and review, complete or reopen
+  tickets within their projects.
+- Preview Viewer/Member roles remain local aliases and cannot authorize API calls.
 
-Ticket fields match the frontend: title 1–150 trimmed characters, optional
-description up to 2,000 characters, positive page number and normalized x/y.
-Status/detail changes use compare-and-swap against the previously loaded status.
-A stale write returns a conflict instead of reopening a concurrently closed item.
+Database status values Open, In Progress, Review and Complete map to stable
+internal values open, in_progress, ready_for_review and closed. Ticket details
+use the observed 120-character title and required 4,000-character description.
+Comments use comments.body with a 2,000-character limit. creator_id and
+author_id always come from the authenticated user. Author labels come from
+the existing users.display_name join when permitted; no historical role is
+fabricated for stored comments.
 
-## Database release gate
+## Routes
 
-TICKET_AUTHORIZATION_READY defaults to false. Ticket storage routes refuse to
-query or mutate the live database until an administrator has reviewed and
-tested [the database contract](../database/scrum-53-contract.md) and explicitly
-enabled the gate. No schema, RLS policy, membership or remote project setting
-has been modified by this work. Signing in can be configured independently,
-but reading/saving tickets stays unavailable until this gate is enabled.
+- POST /api/session: email/password sign-in, opaque HttpOnly/SameSite=Strict cookie.
+- GET /api/session: current user and authorized drawing revisions/page counts.
+- DELETE /api/session: revoke the local server session and expire the cookie.
+- GET /api/revisions/:revision/tickets: assigned/project-scoped ticket loading.
+- POST /api/tickets: manager/admin creation, including revision page-count validation.
+- GET /api/tickets/:id: authorized ticket read.
+- PATCH /api/tickets/:id: permitted details/status changes only.
+- POST /api/tickets/:id/comments: authorized comments with server-derived authors.
 
-List responses currently refuse drawings exceeding 500 tickets rather than
-silently truncating them. Pagination belongs in the subsequent loading work.
-Session storage is process-local; multiple production instances need a shared
-session store before deployment.
+Bearer tokens remain supported for API clients. Cookie mutations require the
+configured Origin. Production cookies are Secure and require HTTPS. Responses
+are not cached; login attempts and session capacity/lifetime are bounded.
+Supabase tokens/passwords are not returned to browser JavaScript or logged.
+Sessions are process-local; multiple production instances require a shared store.
+Status writes compare the previously read status to avoid overwriting a
+concurrent manager/admin completion.
+
+## Live release gate
+
+The dashboard now exposes the SiteSync project. Read-only inspection showed RLS
+enabled but no policies on the relevant public tables, and no project membership
+rows. The gate therefore remains false. Do not disable RLS to make this work.
+See [the observed database contract](../database/scrum-53-contract.md).
+
+The proposed operation policy must be accepted by the team and implemented in
+RLS/appropriate database guards under the separate permissions work. The API's
+checks supplement database authorization; direct Supabase clients must also be
+restricted. No access was granted, no test account was provisioned, and no
+credential or remote project setting was changed here.
+
+Lists refuse drawings exceeding 500 tickets instead of silently truncating.
+Pagination can be added in the subsequent loading work.
 
 ## Verification
 
     npm --prefix backend test
     npm --prefix backend run build
 
-Eleven HTTP/session/adapter tests exercise denied access, member/admin behavior, forged
-fields, invalid inputs, stale updates, origin checks, login throttling, expiry
-and fresh role extraction. Frontend tests run separately.
+Eleven HTTP/session/adapter tests cover missing/expired access, assigned
+Contractor restrictions, manager/admin changes, forged fields, observed field
+limits, page counts, origin checks, rate limiting, expiry, current database
+memberships and raw schema/status mappings.
 
-For disposable browser checks only:
+Disposable browser fixture (never imported by the production entry point):
 
     NODE_ENV=test SCRUM53_BROWSER_FIXTURE=1 backend/node_modules/.bin/tsx backend/test/browser-fixture.ts
 
-The fixture binds to 127.0.0.1:3001 and expects the production preview on port
-4173. It uses in-memory data and fake accounts; it makes no Supabase connection
-and is never imported by the production entry point. It cannot start without
-both explicit test-only environment settings. Stop it after browser checks.
-Fixture accounts use viewer/member/admin at example.test and the password
-browser-test-password; these are disposable test values, not real credentials.
+It binds only to 127.0.0.1:3001 and expects the production preview at port 4173.
+Fake accounts are contractor/manager/admin at example.test with password
+browser-test-password. These are test-only values and use in-memory data,
+never Supabase. Both explicit environment settings are required. Stop after use.
 
-The passing fixture tests are not proof of the real project's RLS or database
-schema. A live staging test with assigned test accounts is still required.
+Fixture results do not prove live Supabase/RLS behavior. Live staging tests
+remain necessary after policies and assigned application accounts are available.
 
 References:
 - [Supabase getUser](https://supabase.com/docs/reference/javascript/auth-getuser)
-- [Supabase row-level security](https://supabase.com/docs/guides/database/postgres/row-level-security)
-- [Supabase sign-in](https://supabase.com/docs/reference/javascript/auth-signinwithpassword)
+- [Supabase RLS](https://supabase.com/docs/guides/database/postgres/row-level-security)

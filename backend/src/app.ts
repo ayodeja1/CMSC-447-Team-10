@@ -37,7 +37,9 @@ export function createApp(gateway: Gateway, options: { origin?: string; secureCo
     const { token, actor } = await authenticate(req)
     const ticket = await gateway.find(token, uuid(req.params.id))
     if (!ticket) throw new ApiError(404, 'Ticket is not available')
-    return { token, actor, ticket, role: roleFor(actor, ticket.revision_id) }
+    const role = roleFor(actor, ticket.revision_id)
+    if (role === 'contractor' && ticket.assignee_id !== actor.id) throw new ApiError(404, 'Ticket is not available')
+    return { token, actor, ticket, role }
   }
   function body(req: Request): Record<string, unknown> {
     if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) throw new ApiError(400, 'Invalid request')
@@ -67,7 +69,7 @@ export function createApp(gateway: Gateway, options: { origin?: string; secureCo
   }))
   app.get('/api/session', asyncRoute(async (req, res) => {
     const { actor } = await authenticate(req)
-    res.json({ user: { id: actor.id }, revisions: Object.entries(actor.roles).map(([id, role]) => ({ id, role, label: actor.labels[id] || 'Saved drawing' })) })
+    res.json({ user: { id: actor.id }, revisions: Object.entries(actor.roles).map(([id, role]) => ({ id, role, label: actor.labels[id] || 'Saved drawing', pageCount: actor.pageCounts[id] })) })
   }))
   app.delete('/api/session', asyncRoute(async (req, res) => {
     sameOrigin(req)
@@ -79,7 +81,8 @@ export function createApp(gateway: Gateway, options: { origin?: string; secureCo
     const { token, actor } = await authenticate(req)
     const revision = uuid(req.params.revision)
     const role = roleFor(actor, revision)
-    const tickets = await gateway.list(token, revision)
+    const found = await gateway.list(token, revision, role === 'contractor' ? actor.id : undefined)
+    const tickets = role === 'contractor' ? found.filter(ticket => ticket.assignee_id === actor.id) : found
     if (tickets.some(ticket => ticket.revision_id !== revision)) throw new ApiError(502, 'Unexpected drawing data')
     res.json({ tickets, role })
   }))
@@ -90,7 +93,8 @@ export function createApp(gateway: Gateway, options: { origin?: string; secureCo
     const revision = uuid(input.revision_id)
     if (!canTicketAction(roleFor(actor, revision), 'add')) throw new ApiError(403, 'Your role cannot create tickets')
     const description = 'description' in input ? input.description : ''
-    if (!detailsValid(input.title, description) || !Number.isInteger(input.page_no) || Number(input.page_no) < 1 ||
+    if (!Number.isInteger(actor.pageCounts[revision]) || actor.pageCounts[revision] < 1) throw new ApiError(503, 'Drawing page information is unavailable')
+    if (!detailsValid(input.title, description) || Number(input.page_no) > actor.pageCounts[revision] || !Number.isInteger(input.page_no) || Number(input.page_no) < 1 ||
       typeof input.x_norm !== 'number' || !Number.isFinite(input.x_norm) || input.x_norm < 0 || input.x_norm > 1 ||
       typeof input.y_norm !== 'number' || !Number.isFinite(input.y_norm) || input.y_norm < 0 || input.y_norm > 1) throw new ApiError(400, 'Invalid ticket information')
     const ticket = await gateway.create(token, {
@@ -110,7 +114,7 @@ export function createApp(gateway: Gateway, options: { origin?: string; secureCo
     if (Object.keys(input).length === 0) throw new ApiError(400, 'No changes supplied')
     const patch: TicketPatch = {}
     if ('title' in input || 'description' in input) {
-      if (!canTicketAction(role, 'edit')) throw new ApiError(403, 'Only an admin can edit ticket details')
+      if (!canTicketAction(role, 'edit')) throw new ApiError(403, 'Your drawing role cannot edit ticket details')
       const title = 'title' in input ? input.title : ticket.title
       const description = 'description' in input ? input.description : ticket.description
       if (!detailsValid(title, description)) throw new ApiError(400, 'Invalid ticket details')

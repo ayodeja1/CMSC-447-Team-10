@@ -88,3 +88,14 @@ test('permission policy limits admin closure and denies undefined actions', () =
   assert.deepEqual(allowedTicketStatuses('member', 'closed'), [])
   assert.deepEqual(allowedTicketStatuses('admin', 'missing'), [])
 })
+
+test('observed Contractor and Project Manager roles have distinct ticket actions', () => {
+  assert.equal(canTicketAction('contractor', 'add'), false)
+  assert.equal(canTicketAction('contractor', 'edit'), false)
+  assert.equal(canTicketAction('contractor', 'comment'), true)
+  assert.equal(allowedTicketStatuses('contractor', 'open').includes('closed'), false)
+  assert.deepEqual(allowedTicketStatuses('contractor', 'closed'), [])
+  assert.equal(canTicketAction('project_manager', 'add'), true)
+  assert.equal(canTicketAction('project_manager', 'edit'), true)
+  assert.equal(allowedTicketStatuses('project_manager', 'open').includes('closed'), true)
+})

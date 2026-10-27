@@ -9,22 +9,24 @@ if (process.env.NODE_ENV !== 'test' || process.env.SCRUM53_BROWSER_FIXTURE !== '
 }
 const revision = '11111111-1111-4111-8111-111111111111'
 const creator = '44444444-4444-4444-8444-444444444444'
+const contractor = '88888888-8888-4888-8888-888888888888'
+const fixtureRoles: Record<string, TicketRole> = { contractor: 'contractor', manager: 'project_manager', admin: 'admin' }
 const rows = new Map<string, Ticket>()
 const initialId = '33333333-3333-4333-8333-333333333333'
-rows.set(initialId, { id: initialId, revision_id: revision, page_no: 1, x_norm: 0.3, y_norm: 0.5, title: 'Fixture door inspection', description: 'Isolated test data', status: 'open', creator_id: creator, comments: [] })
+rows.set(initialId, { id: initialId, revision_id: revision, page_no: 1, x_norm: 0.3, y_norm: 0.5, title: 'Fixture door inspection', description: 'Isolated test data', status: 'open', creator_id: creator, assignee_id: contractor, comments: [] })
 let sequence = 0
 let revoked = false
 const gateway: Gateway = {
   async signIn(email, password) {
     const role = email.split('@')[0]
-    if (!['viewer', 'member', 'admin'].includes(role) || password !== 'browser-test-password') throw new ApiError(401, 'Email or password is incorrect')
+    if (!Object.hasOwn(fixtureRoles, role) || password !== 'browser-test-password') throw new ApiError(401, 'Email or password is incorrect')
     revoked = false
     return { token: role, expiresAt: Date.now() + 60 * 60 * 1000 }
   },
   async authenticate(token) {
-    if (!['viewer', 'member', 'admin'].includes(token)) throw new ApiError(401, 'Session expired')
-    const roles: Actor['roles'] = revoked ? {} : { [revision]: token as TicketRole }
-    return { id: creator, roles, labels: { [revision]: 'Fixture ground floor' } }
+    if (!Object.hasOwn(fixtureRoles, token)) throw new ApiError(401, 'Session expired')
+    const roles: Actor['roles'] = revoked ? {} : { [revision]: fixtureRoles[token] }
+    return { id: token === 'contractor' ? contractor : creator, roles, labels: { [revision]: 'Fixture ground floor' }, pageCounts: { [revision]: 2 } }
   },
   async list() { return [...rows.values()].map(row => structuredClone(row)) },
   async find(_token, id) { return rows.has(id) ? structuredClone(rows.get(id)!) : null },
@@ -42,7 +44,7 @@ const gateway: Gateway = {
   },
   async comment(_token, ticket, text, author, role) {
     if (text === 'Revocation fixture') { revoked = true; throw new ApiError(403, 'Drawing access was revoked') }
-    const comment = { id: randomUUID(), text, author_id: author, author_role: role, created_at: new Date(++sequence * 1000).toISOString() }
+    const comment = { id: randomUUID(), text, author_id: author, author_role: role, author_label: role === 'contractor' ? 'Fixture contractor' : 'Fixture manager', created_at: new Date(++sequence * 1000).toISOString() }
     rows.get(ticket.id)!.comments.push(comment); return structuredClone(comment)
   },
 }

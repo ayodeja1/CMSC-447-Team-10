@@ -1,5 +1,5 @@
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const roles = ['viewer', 'member', 'admin']
+const roles = ['viewer', 'member', 'admin', 'contractor', 'project_manager']
 const statuses = ['open', 'in_progress', 'ready_for_review', 'closed']
 export class TicketApiError extends Error {
   constructor(message, status = 0) { super(message); this.status = status }
@@ -22,22 +22,22 @@ export function readSession(data) {
   if (!validId(data?.user?.id) || !Array.isArray(data.revisions)) throw new TicketApiError('Invalid account response')
   const seen = new Set()
   const revisions = data.revisions.map(item => {
-    if (!validId(item?.id) || seen.has(item.id) || !roles.includes(item.role) || typeof item.label !== 'string' || !item.label.trim()) throw new TicketApiError('Invalid drawing access response')
+    if (!validId(item?.id) || seen.has(item.id) || !roles.includes(item.role) || !Number.isInteger(item.pageCount) || item.pageCount < 1 || typeof item.label !== 'string' || !item.label.trim()) throw new TicketApiError('Invalid drawing access response')
     seen.add(item.id)
-    return { id: item.id, role: item.role, label: item.label.slice(0, 150) }
+    return { id: item.id, role: item.role, label: item.label.slice(0, 150), pageCount: item.pageCount }
   })
   return { user: { id: data.user.id }, revisions }
 }
 export function readComment(row) {
-  if (!validId(row?.id) || !validId(row.author_id) || !['member', 'admin'].includes(row.author_role) ||
+  if (!validId(row?.id) || !validId(row.author_id) || (row.author_role != null && !roles.includes(row.author_role)) ||
     typeof row.text !== 'string' || !row.text.trim() || row.text.length > 2000) throw new TicketApiError('Invalid comment response')
-  return { id: row.id, text: row.text, role: row.author_role, authorId: row.author_id }
+  return { id: row.id, text: row.text, role: row.author_role, authorId: row.author_id, authorLabel: typeof row.author_label === 'string' && row.author_label.trim() ? row.author_label.slice(0, 80) : 'Project participant' }
 }
 export function readTicket(row, revision, number) {
   if (!validId(row?.id) || row.revision_id !== revision || !Number.isInteger(row.page_no) || row.page_no < 1 ||
     !Number.isFinite(row.x_norm) || row.x_norm < 0 || row.x_norm > 1 || !Number.isFinite(row.y_norm) || row.y_norm < 0 || row.y_norm > 1 ||
-    typeof row.title !== 'string' || !row.title.trim() || row.title.length > 150 ||
-    typeof row.description !== 'string' || row.description.length > 2000 || !statuses.includes(row.status) || !Array.isArray(row.comments)) throw new TicketApiError('Invalid ticket response')
+    typeof row.title !== 'string' || !row.title.trim() || row.title.length > 120 ||
+    typeof row.description !== 'string' || !row.description.trim() || row.description.length > 4000 || !statuses.includes(row.status) || !Array.isArray(row.comments)) throw new TicketApiError('Invalid ticket response')
   const comments = row.comments.map(readComment)
   if (new Set(comments.map(item => item.id)).size !== comments.length) throw new TicketApiError('Duplicate comments in response')
   return { id: row.id, number, page: row.page_no, position: { x: row.x_norm, y: row.y_norm }, title: row.title, description: row.description, status: row.status, comments }

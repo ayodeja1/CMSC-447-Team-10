@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import TicketDialog from './TicketDialog.jsx'
-import { allowedTicketStatuses, canTicketAction, ticketStatuses } from './ticketPermissions.js'
+import { allowedTicketStatuses, canTicketAction, ticketStatuses, storageTicketStatuses } from './ticketPermissions.js'
 
 export default function TicketDetails({ ticket, role, onAction, onClose, preview = true, busy = false }) {
   const [editing, setEditing] = useState(false)
   const [comment, setComment] = useState('')
   const [error, setError] = useState('')
   const [posting, setPosting] = useState(false)
+  const statusLabels = preview ? ticketStatuses : storageTicketStatuses
   const statuses = allowedTicketStatuses(role, ticket.status)
 
   async function addComment(event) {
@@ -26,18 +27,18 @@ export default function TicketDetails({ ticket, role, onAction, onClose, preview
     </div>
     <h2>{ticket.title}</h2><p>{ticket.description || 'No description provided.'}</p>
     <div className="ticket-actions">
-      <span className="ticket-status">Status: {ticketStatuses[ticket.status]}</span>
+      <span className="ticket-status">Status: {statusLabels[ticket.status]}</span>
       {statuses.length > 0 && <label>Update ticket status
         <select disabled={busy || posting} aria-label="Update ticket status" value={ticket.status} onChange={event => onAction({ type: 'status', id: ticket.id, status: event.target.value })}>
-          {statuses.map(status => <option key={status} value={status}>{ticketStatuses[status]}</option>)}
+          {statuses.map(status => <option key={status} value={status}>{statusLabels[status]}</option>)}
         </select>
       </label>}
       {canTicketAction(role, 'edit') && <button className="button secondary" disabled={busy || posting} onClick={() => setEditing(true)}>Edit ticket</button>}
     </div>
-    <p className="ticket-permission-note">{role === 'viewer' ? 'Viewer: read-only access.' : role === 'admin' ? 'Admin: edit details, comment, and close or reopen tickets.' : 'Member: comment and update progress. Only an admin can edit details or close/reopen a closed ticket.'}</p>
+    <p className="ticket-permission-note">{role === 'viewer' ? 'Viewer: read-only access.' : role === 'admin' || role === 'project_manager' ? 'Project Manager/Admin: edit details, comment, and complete or reopen tickets.' : role === 'contractor' ? 'Contractor: comment and update progress on tickets assigned to you. A manager reviews completed work.' : 'Member: comment and update progress. Only an admin can edit details or close/reopen a closed ticket.'}</p>
     <h3>Comments</h3>
     {ticket.comments.length ? <ol className="ticket-comments">{ticket.comments.map(item => <li key={item.id}>
-      <strong>{item.role === 'admin' ? 'Admin' : 'Member'}{preview ? ' (preview)' : ''}</strong><p>{item.text}</p>
+      <strong>{preview ? (item.role === 'admin' ? 'Admin' : 'Member') + ' (preview)' : item.authorLabel || 'Project participant'}</strong><p>{item.text}</p>
     </li>)}</ol> : <p>No comments yet.</p>}
     {canTicketAction(role, 'comment') && <form className="ticket-comment-form" onSubmit={addComment}>
       <label htmlFor="ticket-comment">Add a comment</label>
@@ -46,7 +47,7 @@ export default function TicketDetails({ ticket, role, onAction, onClose, preview
       <button className="button secondary" type="submit" disabled={busy || posting}>Post comment</button>
     </form>}
     <small>{preview ? 'Local preview · tickets and comments clear when the drawing is replaced or the tab reloads' : 'Account ticket · saved changes come from the server'}</small>
-    {editing && canTicketAction(role, 'edit') && <TicketDialog ticket={ticket} page={ticket.page} onCancel={() => setEditing(false)}
+    {editing && canTicketAction(role, 'edit') && <TicketDialog account={!preview} ticket={ticket} page={ticket.page} onCancel={() => setEditing(false)}
       onCreate={async details => { const saved = await onAction({ type: 'edit', id: ticket.id, ...details }); if (saved) setEditing(false); return saved }} />}
   </aside>
 }

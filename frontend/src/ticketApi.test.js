@@ -6,7 +6,7 @@ const revision = '11111111-1111-4111-8111-111111111111'
 const otherRevision = '22222222-2222-4222-8222-222222222222'
 const id = '33333333-3333-4333-8333-333333333333'
 const author = '44444444-4444-4444-8444-444444444444'
-const row = { id, revision_id: revision, page_no: 2, x_norm: 0.3, y_norm: 0.5, title: 'Repair door', description: '', status: 'open', comments: [] }
+const row = { id, revision_id: revision, page_no: 2, x_norm: 0.3, y_norm: 0.5, title: 'Repair door', description: 'Door hinge', status: 'open', comments: [] }
 
 test('requests use same-origin sessions and do not manufacture a client role', async () => {
   let sent
@@ -27,12 +27,12 @@ test('unavailable, denied, and malformed APIs throw without a local-success fall
 })
 
 test('session normalization rejects unknown roles, duplicate drawings and malformed identities', () => {
-  const session = readSession({ user: { id: author, extra: 'ignored' }, revisions: [{ id: revision, label: 'Ground floor', role: 'member' }] })
+  const session = readSession({ user: { id: author, extra: 'ignored' }, revisions: [{ id: revision, label: 'Ground floor', role: 'project_manager', pageCount: 2 }] })
   assert.deepEqual(session.user, { id: author })
   for (const data of [
     { user: { id: 'bad' }, revisions: [] },
     { user: { id: author }, revisions: [{ id: revision, label: 'X', role: 'owner' }] },
-    { user: { id: author }, revisions: [{ id: revision, label: 'X', role: 'admin' }, { id: revision, label: 'Y', role: 'viewer' }] },
+    { user: { id: author }, revisions: [{ id: revision, label: 'X', role: 'admin', pageCount: 2 }, { id: revision, label: 'Y', role: 'contractor', pageCount: 2 }] },
   ]) assert.throws(() => readSession(data), TicketApiError)
 })
 
@@ -44,12 +44,12 @@ test('server ticket IDs remain separate from visible pin numbers and drawing sco
   for (const invalid of [{ status: 'invented' }, { page_no: 0 }, { x_norm: 1.2 }, { description: null }, { title: '' }, { comments: null }]) {
     assert.throws(() => readTicket({ ...row, ...invalid }, revision, 1), TicketApiError)
   }
-  assert.throws(() => readTickets({ tickets: [row, row], role: 'member' }, revision), TicketApiError)
+  assert.throws(() => readTickets({ tickets: [row, row], role: 'project_manager', pageCount: 2 }, revision), TicketApiError)
 })
 
 test('comments require server identity and a valid role; duplicate comments are refused', () => {
   const comment = { id, author_id: author, author_role: 'member', text: 'Started' }
-  assert.deepEqual(readComment(comment), { id, authorId: author, role: 'member', text: 'Started' })
+  assert.deepEqual(readComment(comment), { id, authorId: author, role: 'member', text: 'Started', authorLabel: 'Project participant' })
   assert.throws(() => readComment({ ...comment, author_role: 'owner' }), TicketApiError)
   assert.throws(() => readTicket({ ...row, comments: [comment, comment] }, revision, 1), TicketApiError)
 })
