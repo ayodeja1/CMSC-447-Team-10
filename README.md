@@ -103,8 +103,9 @@ Backend code will live in [backend/](backend/). See
 The team uses Supabase PostgreSQL. Proposed SCRUM-14 permission migrations and
 local database tests are in [database/](database/). See
 [database/README.md](database/README.md) for scope, deployment and rollback.
-The SCRUM-14 permission migration was applied to the shared project on 2026-10-27;
-real signed-in API verification is still pending.
+The SCRUM-14 permission migration was applied to the shared project on 2026-10-27.
+Real signed-in Contractor verification passed; Project Manager/Admin,
+revocation and archived-project session checks remain pending.
 
 ## Documentation
 

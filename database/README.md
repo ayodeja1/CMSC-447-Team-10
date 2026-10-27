@@ -4,7 +4,8 @@ The team project uses Supabase PostgreSQL. This directory contains a proposed,
 transactional permission migration for the existing SiteSync schema. It does not
 create the application tables or seed real accounts. The reviewed migration was
 applied to the shared SiteSync project with user authorization on 2026-10-27.
-Signed-in API verification remains pending; see the deployment results below.
+Real signed-in Contractor verification passed; the remaining elevated-role and
+revocation/archive session checks are listed below.
 
 ## Access rules
 
@@ -102,7 +103,25 @@ checks, not actual JWT sign-in or PostgREST allowed-operation tests.
 
 The SCRUM-53 live denial probe also passed for all eight anonymous table reads,
 an invalid Auth token and the unexposed helper schema. Its backend is locally
-configured using the existing publishable key; no service key was used. Keep
-`TICKET_AUTHORIZATION_READY=false` until dedicated test accounts, project data
-and real signed-in API checks are available. Do not rerun the one-time migration
-after deployment; its preflight intentionally refuses existing policies/schema.
+configured using the existing publishable key; no service key was used.
+
+## Authenticated Contractor verification (2026-10-27)
+
+A confirmed dedicated Auth account was provisioned as Contractor in one isolated
+project with one local-file drawing revision, one assigned ticket and one
+unassigned control ticket. It successfully signed in through the application,
+loaded only its assigned ticket, saved progress and comments, and reloaded the
+persisted status and readable author joins. Browser sign-out cleared ticket data.
+
+A separate real-JWT API/PostgREST harness passed 17 Contractor checks and eight
+final scope checks (25 authenticated HTTP checks total). It confirmed successful
+assigned progress/comments and denied creation, detail edits, completion,
+reassignment and unassigned-ticket access. The API session was signed out. The
+account's final verified role is Contractor with one project membership.
+
+Project Manager/Admin real-JWT checks, membership revocation, archived-project
+writes and owner confirmation of the proposed unshared control fixture remain
+pending. Earlier rollback-only role impersonation checks are separate evidence.
+Keep `TICKET_AUTHORIZATION_READY=false` until those checks finish. Do not rerun
+the one-time migration; its preflight intentionally refuses existing policies
+and helper schema.
