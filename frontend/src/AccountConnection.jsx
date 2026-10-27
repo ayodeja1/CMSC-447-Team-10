@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { accountRoleLabels } from './ticketPermissions.js'
+import { soleRevisionToLoad } from './ticketApi.js'
 
 export default function AccountConnection({ account, hasFile, onModeChange, onRevisionChange }) {
   const [email, setEmail] = useState('')
@@ -10,6 +11,13 @@ export default function AccountConnection({ account, hasFile, onModeChange, onRe
     setPassword('')
     await account.signIn(email, supplied)
   }
+  useEffect(() => {
+    const revision = soleRevisionToLoad(account.revisions, {
+      hasFile, user: account.user, revisionId: account.revisionId,
+      loading: account.loading, busy: account.busy, authBusy: account.authBusy,
+    })
+    if (revision) onRevisionChange(revision)
+  }, [account.authBusy, account.busy, account.loading, account.revisionId, account.revisions, account.user, hasFile, onRevisionChange])
   return <section className="account-connection" aria-label="Ticket connection">
     <div className="connection-modes" role="group" aria-label="Ticket mode">
       <button className="button secondary" disabled={account.authBusy} aria-pressed={account.mode === 'preview'} onClick={() => { setPassword(''); onModeChange('preview') }}>Local preview</button>

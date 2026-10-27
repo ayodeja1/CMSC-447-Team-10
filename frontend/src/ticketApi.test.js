@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { ticketRequest, readSession, readTicket, readTickets, readComment, requestContext, TicketApiError } from './ticketApi.js'
+import { ticketRequest, readSession, readTicket, readTickets, readComment, requestContext, soleRevisionToLoad, TicketApiError } from './ticketApi.js'
 
 const revision = '11111111-1111-4111-8111-111111111111'
 const otherRevision = '22222222-2222-4222-8222-222222222222'
@@ -64,4 +64,15 @@ test('late responses are invalidated on a drawing, account or mode switch', asyn
   release('stale ticket')
   assert.equal(await result, null)
   assert.equal(context.current(context.capture()), true)
+})
+
+test('a sole saved drawing auto-loads only when the local plan and account are ready', () => {
+  const revisions = [{ id: revision }]
+  const ready = { hasFile: true, user: { id: author }, revisionId: '', loading: false, busy: false, authBusy: false }
+  assert.equal(soleRevisionToLoad(revisions, ready), revision)
+  for (const blocked of [
+    { hasFile: false }, { user: null }, { revisionId: revision },
+    { loading: true }, { busy: true }, { authBusy: true },
+  ]) assert.equal(soleRevisionToLoad(revisions, { ...ready, ...blocked }), '')
+  assert.equal(soleRevisionToLoad([...revisions, { id: otherRevision }], ready), '')
 })
