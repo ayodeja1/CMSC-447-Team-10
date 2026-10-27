@@ -62,9 +62,16 @@ PostgREST reads and account-mode writes still require dedicated application test
 accounts and a test drawing. The deployed database role checks are not proof of
 those real session/API behaviors.
 
-Keep Jira In Review and the pull request draft/unmerged until those tests and
-the proposed action matrix are accepted. Fixture passes are not live Supabase
-authorization verification.
+The current Jira status was observed as Done on 2026-10-27 and was preserved;
+its description now explicitly records the remaining live integration checks.
+Keep the pull request draft/unmerged and the account gate false until signed-in
+verification passes. Fixture passes do not prove real Auth/API behavior.
+
+The user approved the isolated three-role test setup. Public Auth settings show
+email signup confirmation enabled, so usable test accounts cannot be created
+through automated signup without their inbox confirmation. Account passwords
+must be entered directly by the user in the dashboard. No authentication
+protection was disabled and no new test signup or permanent role grant was made.
 
 See [backend setup](../backend/README.md) and
 [observed schema/release checks](../database/scrum-53-contract.md).
