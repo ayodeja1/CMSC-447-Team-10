@@ -49,14 +49,18 @@ the role names and database structure themselves are observed facts.
 
 ## Remaining live gate
 
-Read-only inspection showed RLS enabled but no policies on the relevant tables,
-and the project_memberships table was empty. This is now the concrete live
-blocker, rather than the earlier organization-access issue.
+SCRUM-14 is now deployed with user authorization. All 11 policies, seven helper
+functions and the update guard were verified on the real project. Database
+role smoke tests passed using synthetic rows inside a rolled-back transaction;
+no test accounts or project data remain. Ten read-only live API denial checks
+also pass. The local backend now has ignored configuration using only the
+existing publishable key.
 
-TICKET_AUTHORIZATION_READY stays false. No database policy, table, user,
-membership, permission, credential or project setting was changed. No role was
-granted. The separate permission work must supply approved RLS and application
-test accounts, followed by live allowed/denied staging tests.
+TICKET_AUTHORIZATION_READY stays false because SiteSync has zero Auth users,
+profiles, memberships, projects and revisions. Real JWT sign-in, allowed nested
+PostgREST reads and account-mode writes still require dedicated application test
+accounts and a test drawing. The deployed database role checks are not proof of
+those real session/API behaviors.
 
 Keep Jira In Review and the pull request draft/unmerged until those tests and
 the proposed action matrix are accepted. Fixture passes are not live Supabase

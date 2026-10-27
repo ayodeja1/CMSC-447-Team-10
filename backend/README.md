@@ -1,8 +1,8 @@
 # Account-connected ticket API (SCRUM-53 draft)
 
 This branch extends the Express / TypeScript / Supabase scaffold published in
-SCRUM-54. That branch is unchanged. No remote database policy or data change
-has been applied by this implementation.
+SCRUM-54. That branch is unchanged. SCRUM-14 policies were applied with user
+authorization on 2026-10-27; account mode remains gated pending real sign-in tests.
 
 ## Local setup
 
@@ -70,16 +70,29 @@ concurrent manager/admin completion.
 
 ## Live release gate
 
-The dashboard now exposes the SiteSync project. Read-only inspection showed RLS
-enabled but no policies on the relevant public tables, and no project membership
-rows. The gate therefore remains false. Do not disable RLS to make this work.
-See [the observed database contract](../database/scrum-53-contract.md).
+SCRUM-14's reviewed migration is deployed: 11 policies, seven private helpers
+and one update guard, with RLS enabled on eight scope tables. Transaction-only
+role smoke checks passed and left no synthetic users/data behind. The project
+currently has no Auth users, application profiles, memberships, projects or
+revisions. Real sign-in and allowed PostgREST/API operations cannot yet be tested.
 
-The proposed operation policy must be accepted by the team and implemented in
-RLS/appropriate database guards under the separate permissions work. The API's
-checks supplement database authorization; direct Supabase clients must also be
-restricted. No access was granted, no test account was provisioned, and no
-credential or remote project setting was changed here.
+The local backend uses the existing project URL/publishable key in ignored
+`backend/.env`; `TICKET_AUTHORIZATION_READY` remains false. Do not disable RLS or
+use a service-role key. Dashboard organization membership does not provision an
+application login. Create dedicated test accounts through the trusted account
+workflow, provision their profiles/project memberships and a test drawing, then
+verify the connected frontend and direct API under each role before enabling
+account mode. See [database deployment results](../database/README.md) and
+[the observed database contract](../database/scrum-53-contract.md).
+
+Read-only network denial checks (from backend/ with local configuration):
+
+    npm run check:live-denials
+
+All ten pass against SiteSync: anonymous reads on eight scope tables are denied,
+invalid Auth tokens are rejected, and the helper schema is not exposed. These
+checks never create users, sign in, or log keys/row data. The local HTTP server
+also rejects missing/invalid sessions and foreign-origin login requests.
 
 Lists refuse drawings exceeding 500 tickets instead of silently truncating.
 Pagination can be added in the subsequent loading work.

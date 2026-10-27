@@ -47,9 +47,11 @@ because it does not write to this database.
 
 ## Observed RLS state and proposed workflow
 
-The policy dashboard displayed RLS enabled and no policies on the relevant
-public tables. With a publishable key and a user's token, reads/writes are
-therefore not yet ready. Do not disable RLS or switch to a service-role key.
+The original inspection found RLS enabled and no policies. On 2026-10-27 the
+user authorized applying SCRUM-14. Its 11 policies, seven helpers and update
+guard are deployed and role-smoke-tested in a rollback-only transaction. No
+application accounts or project data exist yet. Do not disable RLS or switch
+to a service-role key.
 
 Proposed operation rules, still requiring team confirmation:
 - Contractors read/comment/update progress only on their assigned tickets.
@@ -71,8 +73,9 @@ The separate permission work needs to enforce these rules at the database too:
 - Restrict comment writes/reads to accessible tickets; this feature exposes no
   comment edit/delete or ticket assignment endpoint.
 
-No RLS SQL is applied by this branch. Review existing functions/triggers and
-the account team's policy design before adapting any permission logic.
+The SCRUM-14 branch is now integrated here. See [deployment evidence](README.md)
+for the installed migration and limits of the live checks. Real signed-in API
+verification remains gated.
 
 ## Live tests still needed
 
