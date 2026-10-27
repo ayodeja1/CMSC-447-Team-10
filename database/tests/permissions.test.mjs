@@ -278,3 +278,14 @@ test('completed tickets allow scoped follow-up comments without reopening', asyn
     assert.equal((await db.query('SELECT status FROM public.tickets WHERE ticket_id=$1', [ticketA])).rows[0].status, 'Complete')
   } finally { await db.exec('ROLLBACK') }
 })
+
+
+test('deployed smoke script exercises real roles and rolls back every synthetic row', async () => {
+  const before = (await db.query('SELECT (SELECT count(*) FROM auth.users)::int AS users, (SELECT count(*) FROM public.tickets)::int AS tickets')).rows[0]
+  const smoke = await readFile(new URL('../verify-deployed.sql', import.meta.url), 'utf8')
+  const results = await db.exec(smoke)
+  assert.match(results.at(-1).rows[0].verification, /checks passed/)
+  const after = (await db.query('SELECT (SELECT count(*) FROM auth.users)::int AS users, (SELECT count(*) FROM public.tickets)::int AS tickets')).rows[0]
+  assert.deepEqual(after, before)
+  assert.equal((await db.query("SELECT count(*)::int AS count FROM auth.users WHERE id::text LIKE 'f1400000-%'")).rows[0].count, 0)
+})
