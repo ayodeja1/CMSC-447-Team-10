@@ -1,4 +1,4 @@
--- SCRUM-14 proposed policy migration. Review before live application.
+-- SCRUM-14 ticket permission migration. Apply once per target database.
 -- One-time transactional migration; no users, memberships, or role assignments
 -- are created. Only the eight listed application tables receive access.
 BEGIN;
@@ -42,6 +42,10 @@ BEGIN
     SELECT 1 FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'public' AND p.prosecdef
   ) THEN RAISE EXCEPTION 'Review exposed SECURITY DEFINER functions before enabling table access'; END IF;
+  IF EXISTS (
+    SELECT 1 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public' AND c.relkind IN ('v','m')
+  ) THEN RAISE EXCEPTION 'Review exposed public views before enabling table access'; END IF;
 END
 $preflight$;
 

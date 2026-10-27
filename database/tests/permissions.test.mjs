@@ -250,9 +250,10 @@ test('rollback restores default deny, preserves data and permits a clean reappli
 })
 
 
-test('migration refuses public definer RPCs and unsafe application roles', async () => {
+test('migration refuses public definer RPCs, views and unsafe application roles', async () => {
   for (const setup of [
     "CREATE FUNCTION public.unsafe_rpc() RETURNS int LANGUAGE sql SECURITY DEFINER AS 'SELECT 1'",
+    'CREATE VIEW public.unsafe_ticket_view AS SELECT * FROM public.tickets',
     'ALTER ROLE authenticated BYPASSRLS',
     'CREATE ROLE inherited_access; GRANT inherited_access TO authenticated',
   ]) {
@@ -260,7 +261,7 @@ test('migration refuses public definer RPCs and unsafe application roles', async
     try {
       await isolated.exec(schema)
       await isolated.exec(setup)
-      await assert.rejects(isolated.exec(migration), /SECURITY DEFINER|inherited or bypass/)
+      await assert.rejects(isolated.exec(migration), /SECURITY DEFINER|public views|inherited or bypass/)
       await isolated.exec('ROLLBACK')
       assert.equal((await isolated.query("SELECT nspname FROM pg_namespace WHERE nspname='sitesync_authz'")).rows.length, 0)
     } finally { await isolated.close() }
