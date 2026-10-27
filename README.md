@@ -102,10 +102,10 @@ Backend code lives in [backend/](backend/). See
 
 ## Database
 
-**Technology selection pending team decision.**
-
-Schema and migrations will live in [database/](database/). See
-[database/README.md](database/README.md).
+The team uses Supabase PostgreSQL. Proposed SCRUM-14 permission migrations and
+local database tests are in [database/](database/). See
+[database/README.md](database/README.md) for scope, deployment and rollback.
+The permission migration has not yet been applied to the shared project.
 
 ## Documentation
 
@@ -205,16 +205,15 @@ in [CONTRIBUTING.md](CONTRIBUTING.md).
 | Frontend framework selection | React + Vite for initial implementation |
 | Drawing viewer | Initial PDF/image viewer implemented in `frontend/` |
 | Backend framework selection | Pending team decision |
-| Database technology selection | Pending team decision |
+| Database | Supabase PostgreSQL; SCRUM-14 permission migration proposed |
 
 ### Open team decisions
 
 The following affect everyone and need to be agreed on as a team:
 
 1. Backend framework and language
-2. Database technology
-3. Deployment platform
-4. Authentication approach
+2. Deployment platform
+3. Authentication approach
 
 Record decisions in this README once they are made.
 
