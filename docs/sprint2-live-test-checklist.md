@@ -18,7 +18,7 @@ Contractors can create tickets through the application.
 The live role-impersonation query confirms Contractor, one project membership,
 one revision, one visible ticket, and zero visible unassigned tickets.
 
-## Remaining real session checks
+## Real session procedure
 
 The PDF is open in the local viewer and the confirmed email is prefilled. The
 user must enter their private password and sign in directly. A controlled
@@ -36,8 +36,7 @@ the saved ignored backend environment keeps the gate false until verification.
 5. Restore Contractor after any elevated test, including failures; sign out and
    verify session denial. Keep main unmerged and record exact results/limits.
 
-No elevation has occurred and no real sign-in workflow is yet marked passed.
-There is no evidence of a production defect in the checks completed so far.
+The approved elevation sequence has completed and the account was restored.
 
 ## Completed real Contractor session checks
 
@@ -48,24 +47,26 @@ authorized revision as Contractor.
 
 The viewer loaded only the assigned ticket, saved In Progress and a labelled
 test comment, then reloaded the saved status and author/comment joins. The
-separate authenticated API harness passed 17 checks, followed by eight final
-Contractor-scope checks using the same JWT (25 HTTP checks total). These include
-API and direct PostgREST denial of creation/details/completion/reassignment,
-unassigned-ticket access, and successful assigned progress/comments. Foreign-ID
-denials passed, but existence of the proposed unshared control fixture could
-not be owner-verified, so these do not establish existing cross-project isolation.
+authenticated API harness then kept one real JWT while the trusted owner
+temporarily changed the database role. It passed 14 Project Manager checks,
+10 Admin checks, nine restored-Contractor checks and 17 Contractor workflow
+checks (50 HTTP checks total). These cover current-role refresh instead of JWT
+metadata, project-scoped creation, forged-field rejection, immutable placement
+and assignment, details edits, completion/reopen, comments, assigned-only
+visibility, revoked elevated actions after restoration, and successful assigned
+progress/comments.
 
 The browser reloaded both persisted comments and the status. Browser sign-out
 cleared the tickets and returned the sign-in form. The independent API test
-session was signed out too. Final API checks confirmed Contractor and sole
-test-project access; no Manager/Admin grant was applied.
+session was signed out too. The dashboard and final API phase both confirmed
+Contractor and sole-test-project access after the temporary Manager/Admin grants
+were removed.
 
 ## Remaining limitation
 
-The Supabase dashboard stopped reliably accepting editor input/navigation.
-A fresh window, reload, focus reset, supported query-link flow and table-editor
-fallback were attempted. No role mutation was treated as successful without
-verification. Manager/Admin end-to-end tests, membership-revocation/archive
-checks through real JWTs, and owner confirmation of the unshared control remain
-pending. Existing local/rollback-only database checks for these rules still pass.
-Keep main unmerged and the saved account gate false until verification finishes.
+Foreign-ID denials passed, but the proposed unshared control project's existence
+was not owner-verified, so they do not prove isolation from an existing second
+project. Real JWT checks after membership removal and while the project is
+archived were not run; their local and rollback-only database coverage still
+passes. Keep main unmerged and the saved account gate false until the team either
+runs those owner-only phases or explicitly accepts them as follow-up release work.

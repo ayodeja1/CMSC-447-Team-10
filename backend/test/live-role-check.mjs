@@ -28,7 +28,10 @@ async function api(path,{method='GET',body,status=200}={}) {
 }
 async function rest(table,query,{method='GET',body,status=200}={}) {
  const r=await fetch(url+'/rest/v1/'+table+'?'+query,{method,headers:{apikey:key,Authorization:'Bearer '+token,Prefer:'return=representation',...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(15000)})
- assert.ok((Array.isArray(status)?status:[status]).includes(r.status),'REST '+method+' '+table+' returned '+r.status)
+ assert.ok(
+  (Array.isArray(status)?status:[status]).includes(r.status),
+  'REST '+method+' '+table+'?'+query+' ['+Object.keys(body??{}).join(',')+'] returned '+r.status,
+ )
  checks++; return r.json()
 }
 const newTicket={revision_id:revision,page_no:1,x_norm:0.55,y_norm:0.6,title:'TEST - live manager API creation',description:'Disposable isolated live authorization verification.'}

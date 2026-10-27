@@ -57,17 +57,17 @@ also pass. The local backend now has ignored configuration using only the
 existing publishable key.
 
 The saved TICKET_AUTHORIZATION_READY setting stays false. One confirmed dedicated
-test account is now provisioned as Contractor in an isolated project, with one
-local test revision and two owner-seeded tickets. A live read-only role check
-confirmed one membership, one visible revision, one visible assigned ticket and
-zero unassigned tickets. A loopback-only verification process temporarily enables
-account mode so the user can sign in and live allowed-operation tests can run.
-No such signed-in API result is claimed yet.
+test account is provisioned as Contractor in an isolated project, with one local
+test revision and two owner-seeded tickets. The real signed-in role sequence now
+passes 50 HTTP assertions with one JWT: Project Manager 14, Admin 10, restored
+Contractor scope 9, and Contractor workflow 17. The account is confirmed restored
+to Contractor after the temporary elevation.
 
 The current Jira status was observed as Done on 2026-10-27 and was preserved;
 its description now explicitly records the remaining live integration checks.
-Keep the pull request draft/unmerged and the account gate false until signed-in
-verification passes. Fixture passes do not prove real Auth/API behavior.
+Keep the pull request draft/unmerged and the saved account gate false while the
+remaining owner-only archive, membership-revocation and verified unshared-project
+checks are explicitly outside this completed sequence.
 
 The user approved the isolated three-role test setup. Public Auth settings show
 email signup confirmation enabled, so usable test accounts cannot be created
@@ -87,20 +87,26 @@ project. The account has one project membership. The PDF stays local, matching
 the existing account-mode design; its revision uses an explicit local-review URI,
 not a claimed Supabase Storage upload. See sprint2-live-test-checklist.md.
 
-A separate request to temporarily cycle this same account through Project Manager
-and Admin, restoring Contractor afterwards, is awaiting confirmation. No role
-elevation has been performed. Passwords remain private and are not recorded.
+A specifically approved temporary cycle through Project Manager and Admin was
+completed inside the sole isolated project. The role was restored to Contractor
+and verified by both the dashboard row and the live API. Passwords remain private
+and are not recorded.
 
 ## Real session results and current handoff
 
 Real Contractor sign-in, assigned-only loading, progress/comment saves, readable
-author joins and persistence after reload passed in the production viewer. The
-authenticated API/RLS harness passed 17 checks and eight final scope checks;
-browser sign-out cleared ticket access and its separate API session signed out.
-No higher-role grant was applied. The user approved temporary role cycling, but
-the dashboard controls stopped responding reliably, preventing verified owner
-role changes. Higher-role/JWT revocation/archive checks remain pending, not failed
-application checks. The account is confirmed Contractor with one test membership.
+author joins and persistence after reload passed in the production viewer.
+Using one real JWT, the authenticated API/RLS harness passed Manager creation,
+edit and completion; Admin edit, comment, completion and reopen; immediate
+Contractor restoration and revoked elevated actions; and the assigned Contractor
+progress/comment workflow. That is 50 HTTP checks across the four phases. Browser
+sign-out and the separate API session sign-out both cleared access.
+
 The optional harness is backend/test/live-role-check.mjs; it holds credentials
 in memory, uses a publishable key plus the real user JWT for assertions, and
-never changes roles itself. See the live checklist for exact limits.
+never changes roles itself. It reports the exact PostgREST table, filter and
+attempted column names on an unexpected status. The unshared control fixture was
+not owner-verified, and real membership-revocation/project-archive phases were
+not run. Those limits do not invalidate the tested single-project role matrix,
+but they remain reasons to keep the saved release gate false. See the live
+checklist for exact limits.

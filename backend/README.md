@@ -2,7 +2,8 @@
 
 This branch extends the Express / TypeScript / Supabase scaffold published in
 SCRUM-54. That branch is unchanged. SCRUM-14 policies were applied with user
-authorization on 2026-10-27; account mode remains gated pending real sign-in tests.
+authorization on 2026-10-27. Real single-project role tests pass; account mode
+remains gated pending the owner-only archive/membership/control-project checks.
 
 ## Local setup
 
@@ -75,7 +76,8 @@ and one update guard, with RLS enabled on eight scope tables. Transaction-only
 role smoke checks passed and left no synthetic users/data behind. A dedicated confirmed test account has now been provisioned as Contractor in
 one isolated project, with one local-file revision and two owner-seeded tickets.
 The assigned ticket is visible; the unassigned control ticket is hidden. Real
-sign-in and allowed PostgREST/API operations are awaiting the user's sign-in.
+browser sign-in, persistence and sign-out pass. One real JWT also passed the
+temporary Manager, Admin, restored Contractor and Contractor workflow sequence.
 
 The local backend uses the existing project URL/publishable key in ignored
 `backend/.env`; `TICKET_AUTHORIZATION_READY` remains false. Do not disable RLS or
@@ -138,7 +140,10 @@ the test user cannot change its own role. Quitting signs out the API session.
 
 Set SCRUM53_CONTROL_FIXTURE_CONFIRMED=true only after an owner query verifies
 the unshared control exists. Without that, foreign-ID denial results are not
-evidence of existing cross-project isolation. Only Contractor (17 HTTP checks)
-and the final Contractor scope recheck (8) have completed live so far. Browser
-progress/comments, reload persistence and logout also passed. Higher-role phases
-remain pending because the owner dashboard controls became unreliable.
+evidence of existing cross-project isolation. The completed same-JWT sequence is:
+Project Manager 14 HTTP checks, Admin 10, restored Contractor 9 and Contractor
+workflow 17 (50 total). Browser progress/comments, reload persistence and logout
+also pass, and the test profile is restored to Contractor. Real membership-
+revocation and archived-project phases, plus verified existing cross-project
+isolation, remain pending; keep the saved release gate false until those are run
+or formally accepted as follow-up work.
