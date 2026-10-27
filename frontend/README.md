@@ -82,3 +82,21 @@ resize, and switch files. Confirm marks stay on their original page and reset
 when selecting another file. Confirm Pan moves the sheet without adding marks.
 
 Ticket placement and role permissions remain separate tasks.
+
+## SCRUM-52 ticket placement
+
+Select **Place ticket**, then click a location on the drawing. Enter a required
+title and optional description, then choose **Create ticket**. A numbered pin
+appears at that location. Click a pin to reopen its details. **Place at center**
+provides a keyboard-accessible placement option. Cancel or Escape creates no pin.
+
+Pins use drawing-relative coordinates and remain aligned during pan, zoom,
+and resizing. PDF pages have separate pins; ticket numbers are unique within
+the selected drawing. Switching files clears temporary tickets and markups.
+Reloading also clears them. Downloads remain the original file.
+
+Validation: `npm test` covers ticket creation, text validation, page isolation,
+IDs, coordinate validation, and document resets, alongside toolbar history
+checks. In the browser, create and reopen a ticket, cancel another, navigate
+PDF pages, zoom/pan, and switch files. Confirm existing markup still works.
+Persistence and role-based ticket interactions are not implemented here.
