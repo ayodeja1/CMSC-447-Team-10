@@ -127,4 +127,27 @@ export const supabaseGateway: Gateway = {
     databaseError(error)
     return rowComment(data as unknown as RawComment, role)
   },
+  async listMembers(token, revision) {
+    storageReady(); const client = configuredClient(token)
+    const found = await client.from('drawing_revisions').select('drawing:drawings!drawing_revisions_drawing_id_fkey(project_id)').eq('revision_id', revision).single()
+    databaseError(found.error)
+    const project = (found.data as unknown as { drawing?: { project_id?: string } })?.drawing?.project_id
+    if (!project || !uuidPattern.test(project)) throw new ApiError(404, 'Drawing is not available')
+    const result = await client.from('project_memberships').select('user:users!project_memberships_user_id_fkey(user_id,display_name,role:roles!users_role_id_fkey(name))').eq('project_id', project)
+    databaseError(result.error)
+    return (result.data || []).map(row => {
+      const user = (row as unknown as { user: { user_id: string; display_name: string; role?: { name?: string } } }).user
+      return { id: user.user_id, label: user.display_name || 'Project member', role: user.role?.name || 'Member' }
+    })
+  },
+  async removeMember(token, revision, user) {
+    storageReady(); const client = configuredClient(token)
+    const found = await client.from('drawing_revisions').select('drawing:drawings!drawing_revisions_drawing_id_fkey(project_id)').eq('revision_id', revision).single()
+    databaseError(found.error)
+    const project = (found.data as unknown as { drawing?: { project_id?: string } })?.drawing?.project_id
+    if (!project || !uuidPattern.test(project)) throw new ApiError(404, 'Drawing is not available')
+    const result = await client.from('project_memberships').delete().eq('project_id', project).eq('user_id', user).select('user_id').maybeSingle()
+    databaseError(result.error)
+    if (!result.data) throw new ApiError(404, 'Plan member is no longer available')
+  },
 }

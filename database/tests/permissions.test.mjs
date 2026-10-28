@@ -5,6 +5,7 @@ import { PGlite } from '@electric-sql/pglite'
 
 const schema = await readFile(new URL('./schema.sql', import.meta.url), 'utf8')
 const migration = await readFile(new URL('../migrations/20261026_scrum14_ticket_permissions.sql', import.meta.url), 'utf8')
+const memberMigration = await readFile(new URL('../migrations/20261027_scrum57_plan_member_removal.sql', import.meta.url), 'utf8')
 const id = number => '00000000-0000-4000-8000-' + String(number).padStart(12, '0')
 const admin = id(1), manager = id(2), contractor = id(3), peer = id(4), outsiderAdmin = id(5), inactive = id(6), unknown = id(7), noMembership = id(8)
 const projectA = id(101), projectB = id(102), archivedProject = id(103)
@@ -40,6 +41,7 @@ before(async () => {
   await db.exec(schema)
   await seed(db)
   await db.exec(migration)
+  await db.exec(memberMigration)
 })
 after(async () => { await db?.close() })
 async function asUser(uid, action, role = 'authenticated') {
@@ -81,6 +83,16 @@ test('global Admin role does not bypass project membership', async () => {
   await asUser(outsiderAdmin, async tx => forbidden(insert(tx,outsiderAdmin)))
 })
 
+test('only a project Admin can remove another plan member', async () => {
+  await asUser(manager, async tx => assert.equal((await tx.query('DELETE FROM public.project_memberships WHERE project_id=$1 AND user_id=$2 RETURNING user_id', [projectA, peer])).rows.length, 0))
+  await asUser(admin, async tx => {
+    assert.ok((await tx.query('SELECT user_id FROM public.project_memberships WHERE project_id=$1', [projectA])).rows.length > 1)
+    assert.equal((await tx.query('DELETE FROM public.project_memberships WHERE project_id=$1 AND user_id=$2 RETURNING user_id', [projectA, peer])).rows[0].user_id, peer)
+    assert.equal((await tx.query('DELETE FROM public.project_memberships WHERE project_id=$1 AND user_id=$2 RETURNING user_id', [projectA, admin])).rows.length, 0)
+  })
+  await asUser(outsiderAdmin, async tx => assert.equal((await tx.query('DELETE FROM public.project_memberships WHERE project_id=$1 AND user_id=$2 RETURNING user_id', [projectA, peer])).rows.length, 0))
+})
+
 test('Contractors read only assigned tickets/comments while managers see their project', async () => {
   await asUser(contractor, async tx => {
     assert.deepEqual((await tx.query('SELECT ticket_id FROM public.tickets ORDER BY ticket_id')).rows.map(row=>row.ticket_id),[ticketA,ticketArchived])
@@ -102,7 +114,7 @@ test('identity joins work without exposing email or allowing self-promotion', as
   await asUser(contractor, tx=>forbidden(tx.query('SELECT email FROM public.users WHERE user_id=$1',[contractor])))
   await asUser(contractor, tx=>forbidden(tx.query('UPDATE public.users SET role_id=$1 WHERE user_id=$2',[id(11),contractor])))
   await asUser(contractor, tx=>forbidden(tx.query('INSERT INTO public.project_memberships(project_id,user_id) VALUES ($1,$2)',[projectB,contractor])))
-  await asUser(admin, tx=>forbidden(tx.query('DELETE FROM public.project_memberships WHERE user_id=$1',[contractor])))
+  await asUser(admin, async tx=>assert.equal((await tx.query('DELETE FROM public.project_memberships WHERE user_id=$1 RETURNING user_id',[contractor])).rows[0].user_id,contractor))
 })
 
 test('managers/admins can create within their project with database-generated IDs', async () => {

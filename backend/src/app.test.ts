@@ -41,6 +41,8 @@ function fixture() {
       writes++; const comment = { id: otherTicketId, text, author_id: author, author_role: role, author_label: 'Test participant' }
       ticket.comments.push(comment); return comment
     },
+    async listMembers() { return [{ id: userId, label: 'Test participant', role: 'Contractor' }] },
+    async removeMember(_token, _revision, user) { if (user !== userId) throw new ApiError(404, 'Missing'); writes++ },
   }
   return { gateway, writes: () => writes, ticket: () => ticket, revoke: () => { revoked = true }, race: () => { raced = true } }
 }
@@ -169,4 +171,14 @@ test('expired sessions and duplicate cookie names fail closed', () => {
   assert.equal(sessionId('sitesync_session=' + session.id + '; sitesync_session=' + session.id), undefined)
   now = 2000; assert.equal(sessions.get(session.id), null)
   assert.throws(() => sessions.create('expired', now), ApiError)
+})
+test('only admins can list and remove other plan members', async () => {
+  const f = await setup()
+  try {
+    const path = '/api/revisions/' + revision + '/members'
+    assert.equal((await f.request(path, 'manager')).response.status, 403)
+    assert.equal((await f.request(path, 'admin')).response.status, 200)
+    assert.equal((await f.request(path + '/' + userId, 'admin', 'DELETE')).response.status, 409)
+    assert.equal((await f.request(path + '/' + otherTicketId, 'admin', 'DELETE')).response.status, 404)
+  } finally { await f.close() }
 })

@@ -8,6 +8,7 @@ export default function useAccountTickets() {
   const [revisionId, setRevisionId] = useState('')
   const [role, setRole] = useState(null)
   const [items, setItems] = useState([])
+  const [members, setMembers] = useState([])
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -19,7 +20,7 @@ export default function useAccountTickets() {
 
   function resetDrawing() {
     context.current.invalidate(); job.current = null
-    setBusy(false); setLoading(false); setItems([]); setRole(null); setRevisionId(''); setError('')
+    setBusy(false); setLoading(false); setItems([]); setMembers([]); setRole(null); setRevisionId(''); setError('')
   }
   function report(failure) {
     setError(failure.message || 'Account service is unavailable')
@@ -129,5 +130,17 @@ export default function useAccountTickets() {
     setItems(previous => previous.map(item => item.id === result.id ? result : item))
     return true
   }
-  return { mode, setMode, user, revisions, revisionId, role, items, error, busy, authBusy, loading, resetDrawing, refreshSession, signIn, signOut, selectRevision, create, action }
+  async function loadMembers() {
+    const result = await mutate(async () => ticketRequest('/revisions/' + encodeURIComponent(revisionId) + '/members'))
+    if (!result || !Array.isArray(result.members)) return false
+    const valid = result.members.every(member => member && typeof member.id === 'string' && typeof member.label === 'string' && typeof member.role === 'string')
+    if (!valid) { setError('Invalid plan member response'); return false }
+    setMembers(result.members); return true
+  }
+  async function removeMember(id) {
+    const result = await mutate(async () => ticketRequest('/revisions/' + encodeURIComponent(revisionId) + '/members/' + encodeURIComponent(id), { method: 'DELETE' }))
+    if (!result?.removed) return false
+    setMembers(previous => previous.filter(member => member.id !== id)); return true
+  }
+  return { mode, setMode, user, revisions, revisionId, role, items, members, error, busy, authBusy, loading, resetDrawing, refreshSession, signIn, signOut, selectRevision, create, action, loadMembers, removeMember }
 }

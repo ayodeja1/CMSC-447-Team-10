@@ -44,9 +44,13 @@ uploads are local previews and are not sent to a server or saved after reload.
 - Show errors for unsupported or unreadable files
 - Keep the viewer accessible in narrow browser windows
 
-Server upload, revision history, and persistent storage are not implemented.
-Markups are temporary and remain in this tab; downloading returns the original
-file without the markup overlay.
+Server upload and revision history are not implemented. Freehand markups are
+saved in browser storage for the selected local drawing and restored when that
+drawing is opened again. Downloading still returns the original file.
+
+Admins connected to an account drawing can list its project members and remove
+another member after confirmation. The server and database policy enforce the
+admin-only rule and prevent self-removal.
 
 ## SCRUM-20 manual verification
 

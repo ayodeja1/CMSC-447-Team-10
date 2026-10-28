@@ -86,6 +86,20 @@ export function createApp(gateway: Gateway, options: { origin?: string; secureCo
     if (tickets.some(ticket => ticket.revision_id !== revision)) throw new ApiError(502, 'Unexpected drawing data')
     res.json({ tickets, role })
   }))
+  app.get('/api/revisions/:revision/members', asyncRoute(async (req, res) => {
+    const { token, actor } = await authenticate(req)
+    const revision = uuid(req.params.revision)
+    if (roleFor(actor, revision) !== 'admin') throw new ApiError(403, 'Only an Admin can manage plan members')
+    res.json({ members: await gateway.listMembers(token, revision) })
+  }))
+  app.delete('/api/revisions/:revision/members/:user', asyncRoute(async (req, res) => {
+    const { token, actor } = await authenticate(req)
+    const revision = uuid(req.params.revision), user = uuid(req.params.user)
+    if (roleFor(actor, revision) !== 'admin') throw new ApiError(403, 'Only an Admin can remove plan members')
+    if (user === actor.id) throw new ApiError(409, 'Admins cannot remove their own plan access')
+    await gateway.removeMember(token, revision, user)
+    res.json({ removed: true })
+  }))
   app.post('/api/tickets', asyncRoute(async (req, res) => {
     const { token, actor } = await authenticate(req)
     const input = body(req)
