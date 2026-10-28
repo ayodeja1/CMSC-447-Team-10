@@ -54,10 +54,6 @@ Team 10 - CMSC 447 Software Engineering I
 | Rukvith Reddy Challa | `rukvith21` | Repository structure, frontend |
 | TBD | `ayodeja1` | TBD |
 | TBD | TBD | TBD |
-| TBD | TBD | TBD |
-
-Team members: add your name, GitHub username, and area to this table in your
-own pull request. Rows are left as TBD rather than guessed.
 
 ## Repository Structure
 
