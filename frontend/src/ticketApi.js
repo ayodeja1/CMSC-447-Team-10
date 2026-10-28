@@ -58,3 +58,62 @@ export function requestContext() {
   let generation = 0
   return { invalidate: () => { generation++ }, capture: () => generation, current: value => value === generation }
 }
+
+export function formatTicketToSave(details, position, page, revisionId) {
+  if (!validId(revisionId)) throw new TicketApiError('Invalid drawing ID')
+  if (!Number.isInteger(page) || page < 1) throw new TicketApiError('Invalid drawing page')
+  if (!position || !Number.isFinite(position.x) || position.x < 0 || position.x > 1 ||
+      !Number.isFinite(position.y) || position.y < 0 || position.y > 1) {
+    throw new TicketApiError('Invalid ticket position on drawing')
+  }
+  const title = typeof details?.title === 'string' ? details.title.trim() : ''
+  if (!title || title.length > 120) throw new TicketApiError('Ticket title must be between 1 and 120 characters')
+  const description = typeof details?.description === 'string' ? details.description.trim() : ''
+  if (!description || description.length > 4000) throw new TicketApiError('Ticket description must be between 1 and 4000 characters')
+  return {
+    revision_id: revisionId,
+    page_no: page,
+    x_norm: Number(position.x.toFixed(6)),
+    y_norm: Number(position.y.toFixed(6)),
+    title,
+    description,
+  }
+}
+
+export function exportPlanData({ drawingName = 'drawing', revisionId = '', pageCount = 1, tickets = [], markups = {} } = {}) {
+  const sanitizedTickets = Array.isArray(tickets) ? tickets.map((ticket, index) => ({
+    id: ticket.id,
+    number: ticket.number || index + 1,
+    page: ticket.page,
+    position: ticket.position ? { x: ticket.position.x, y: ticket.position.y } : null,
+    title: ticket.title,
+    description: ticket.description,
+    status: ticket.status,
+    comments: Array.isArray(ticket.comments) ? ticket.comments.map(c => ({
+      id: c.id,
+      text: c.text,
+      author: c.authorLabel || 'Project participant',
+    })) : [],
+  })) : []
+
+  const sanitizedMarkups = {}
+  if (markups && typeof markups === 'object') {
+    for (const [p, history] of Object.entries(markups)) {
+      if (Array.isArray(history?.present) && history.present.length > 0) {
+        sanitizedMarkups[p] = history.present.map(stroke => ({
+          points: Array.isArray(stroke?.points) ? stroke.points.map(pt => ({ x: pt.x, y: pt.y })) : [],
+        }))
+      }
+    }
+  }
+
+  return {
+    drawing: drawingName,
+    revisionId: revisionId || null,
+    exportedAt: new Date().toISOString(),
+    pageCount,
+    ticketCount: sanitizedTickets.length,
+    tickets: sanitizedTickets,
+    markups: sanitizedMarkups,
+  }
+}

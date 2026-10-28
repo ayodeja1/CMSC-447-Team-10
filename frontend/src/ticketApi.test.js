@@ -1,6 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { ticketRequest, readSession, readTicket, readTickets, readComment, requestContext, soleRevisionToLoad, TicketApiError } from './ticketApi.js'
+import {
+  ticketRequest, readSession, readTicket, readTickets, readComment,
+  requestContext, soleRevisionToLoad, formatTicketToSave, exportPlanData, TicketApiError,
+} from './ticketApi.js'
 
 const revision = '11111111-1111-4111-8111-111111111111'
 const otherRevision = '22222222-2222-4222-8222-222222222222'
@@ -75,4 +78,59 @@ test('a sole saved drawing auto-loads only when the local plan and account are r
     { loading: true }, { busy: true }, { authBusy: true },
   ]) assert.equal(soleRevisionToLoad(revisions, { ...ready, ...blocked }), '')
   assert.equal(soleRevisionToLoad([...revisions, { id: otherRevision }], ready), '')
+})
+
+test('formatTicketToSave formats and validates ticket data from plans for Supabase save', () => {
+  const details = { title: '  Inspect column  ', description: '  Check rebar placement  ' }
+  const position = { x: 0.4567891, y: 0.1234567 }
+  const payload = formatTicketToSave(details, position, 2, revision)
+  assert.deepEqual(payload, {
+    revision_id: revision,
+    page_no: 2,
+    x_norm: 0.456789,
+    y_norm: 0.123457,
+    title: 'Inspect column',
+    description: 'Check rebar placement',
+  })
+
+  // Rejects invalid inputs
+  assert.throws(() => formatTicketToSave(details, position, 2, 'bad-id'), TicketApiError)
+  assert.throws(() => formatTicketToSave(details, position, 0, revision), TicketApiError)
+  assert.throws(() => formatTicketToSave(details, { x: -0.1, y: 0.5 }, 1, revision), TicketApiError)
+  assert.throws(() => formatTicketToSave(details, { x: 0.5, y: 1.1 }, 1, revision), TicketApiError)
+  assert.throws(() => formatTicketToSave({ title: '', description: 'Desc' }, position, 1, revision), TicketApiError)
+  assert.throws(() => formatTicketToSave({ title: 'A'.repeat(121), description: 'Desc' }, position, 1, revision), TicketApiError)
+  assert.throws(() => formatTicketToSave({ title: 'Title', description: '' }, position, 1, revision), TicketApiError)
+  assert.throws(() => formatTicketToSave({ title: 'Title', description: 'D'.repeat(4001) }, position, 1, revision), TicketApiError)
+})
+
+test('exportPlanData serializes tickets and markups from plans for local save/export', () => {
+  const tickets = [{
+    id: id, number: 1, page: 2, position: { x: 0.3, y: 0.5 },
+    title: 'Repair door', description: 'Door hinge', status: 'open',
+    comments: [{ id: 'c1', text: 'Checked', authorLabel: 'Zakari' }],
+  }]
+  const markups = {
+    2: {
+      past: [],
+      present: [{ points: [{ x: 0.1, y: 0.2 }, { x: 0.3, y: 0.4 }] }],
+      future: [],
+    },
+  }
+  const result = exportPlanData({
+    drawingName: 'FloorPlan-A101',
+    revisionId: revision,
+    pageCount: 3,
+    tickets,
+    markups,
+  })
+  assert.equal(result.drawing, 'FloorPlan-A101')
+  assert.equal(result.revisionId, revision)
+  assert.equal(result.pageCount, 3)
+  assert.equal(result.ticketCount, 1)
+  assert.equal(result.tickets.length, 1)
+  assert.deepEqual(result.tickets[0].position, { x: 0.3, y: 0.5 })
+  assert.equal(result.tickets[0].comments[0].author, 'Zakari')
+  assert.equal(result.markups['2'].length, 1)
+  assert.deepEqual(result.markups['2'][0].points, [{ x: 0.1, y: 0.2 }, { x: 0.3, y: 0.4 }])
 })

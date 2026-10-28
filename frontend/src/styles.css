@@ -72,3 +72,29 @@
 .account-sign-in input,.drawing-access-label select{padding:8px;border:1px solid #bfcbd1;border-radius:6px;font:inherit;max-width:100%}
 .drawing-access-label{margin-top:12px;max-width:480px}.account-connection .connection-error{color:#a33d28}
 @media(max-width:600px){.account-sign-in{flex-direction:column;align-items:stretch}.account-sign-in input{width:100%}}
+
+.plan-members-dialog{width:min(520px,calc(100vw - 32px))}
+.plan-members-header h2{margin:0 0 6px;font-size:18px}
+.plan-members-header p{margin:0 0 12px;font-size:12px;color:#64717a}
+.plan-role-indicator{padding:8px 12px;border-radius:6px;font-size:11px;font-weight:600;margin-bottom:12px}
+.plan-role-indicator.admin-access{background:#edf6ee;color:#2c6b39;border:1px solid #c7e3cb}
+.plan-role-indicator.restricted-access{background:#f5f6f7;color:#61717a;border:1px solid #e1e5e8}
+.plan-members-list{list-style:none;padding:0;margin:12px 0;max-height:280px;overflow-y:auto;border:1px solid #edf0f2;border-radius:8px}
+.plan-member-row{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid #edf0f2}
+.plan-member-row:last-child{border-bottom:0}
+.plan-member-info{display:flex;flex-direction:column;gap:2px}
+.plan-member-info strong{font-size:13px;color:#26343c}
+.plan-member-info small{font-size:11px;color:#879199}
+.plan-member-meta{display:flex;align-items:center;gap:10px}
+.member-badge{padding:3px 8px;border-radius:5px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.3px}
+.member-badge.badge-admin{background:#fdf0ec;color:#b8583c;border:1px solid #f6cfc3}
+.member-badge.badge-project_manager{background:#eef4f9;color:#35668d;border:1px solid #caddeb}
+.member-badge.badge-contractor{background:#f0f5ed;color:#3c7247;border:1px solid #d0e4ce}
+.member-badge.badge-viewer{background:#f2f4f5;color:#61717a;border:1px solid #dee2e5}
+.button.danger{background:#d34537;color:#fff;border:1px solid #b83327}
+.button.danger:hover{background:#b83327}
+.tiny-btn{height:26px;padding:0 8px;font-size:10px}
+.confirm-remove-group{display:flex;align-items:center;gap:5px}
+.confirm-prompt{font-size:11px;color:#c43d31;font-weight:600}
+.remove-member-btn{color:#b33e31;border-color:#f1c5c0}
+.remove-member-btn:hover{background:#fdf2f1;border-color:#e49b94}

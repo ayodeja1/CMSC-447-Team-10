@@ -27,6 +27,10 @@ export function allowedTicketStatuses(role, currentStatus) {
   return ['open', 'in_progress', 'ready_for_review']
 }
 
+export function canManagePlanMembers(role) {
+  return role === 'admin'
+}
+
 export const accountRoleLabels = {
   contractor: 'Contractor', project_manager: 'Project Manager', admin: 'Admin',
   viewer: 'Viewer (preview)', member: 'Member (preview)',

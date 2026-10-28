@@ -172,3 +172,33 @@ and Admins can create/edit and mark Complete or reopen. This operation policy
 remains for team review. Unlike the local preview, database-backed ticket
 details require a description (up to 4,000 characters) and a title up to 120.
 The actual database uses Open, In Progress, Review and Complete status labels.
+
+
+## SCRUM-56 save data from plans
+
+Plan ticket data is validated and normalized prior to server transmission via
+`formatTicketToSave`, enforcing drawing coordinate bounds (0–1), non-zero page
+numbers, UUID revision scoping, title constraints (1–120 characters), and
+description constraints (1–4,000 characters).
+
+Saved ticket creation in account mode automatically applies `formatTicketToSave`
+before calling the Supabase-backed API. The viewer header also adds a **Save plan data**
+action that bundles active plan tickets (with comments and positions) and freehand
+markups into a structured JSON snapshot (`exportPlanData`) for backup and offline
+retention. All 26 unit tests pass, validating coordinate normalization, input
+rejection, and plan data export formatting.
+
+
+## SCRUM-57 allow admins to remove people from plans
+
+- Implemented plan member management and removal permissions via `canManagePlanMembers`
+  and `removeMemberFromPlan` in `planMembers.js`.
+- Access rule: only users with the `admin` role are permitted to remove collaborators
+  from the plan; non-admin roles (Contractor, Project Manager, Member, Viewer) are
+  restricted.
+- Added `PlanMembersDialog.jsx` presenting the plan's collaborator roster, role badges,
+  and admin-only removal controls with inline confirmation dialogs.
+- Integrated the Plan Members management modal directly into the drawing sheet header in
+  `App.jsx`.
+- All 31 unit tests pass (`src/planMembers.test.js` covers admin authorization, non-admin
+  rejection, nonexistent user handling, and reducer state transitions).
