@@ -33,6 +33,7 @@
 .sample-badge{position:absolute;bottom:10px;left:10px;right:10px;text-align:center;font-size:9px;color:#586870;pointer-events:none}
 .drawing-stage:focus-visible{outline:2px solid #b86b50;outline-offset:-3px}
 .upload-hint>span{max-width:75%;line-height:1.6}
+.member-management{margin-top:10px}.member-management ul{list-style:none;padding:0;margin:8px 0}.member-management li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #e8ebed;font-size:11px}
 @media(max-width:900px){.upload-hint>span{max-width:100%}.toolbar-left{width:100%}.sheet-pill{max-width:100%}.drawing-tools{gap:2px}}
 
 .ticket-pin{position:absolute;z-index:3;width:28px;height:28px;padding:0;border:2px solid #fff;border-radius:50%;background:#c76f51;color:#fff;font-size:11px;font-weight:700;box-shadow:0 2px 5px #23323b40;transform-origin:center;cursor:pointer}

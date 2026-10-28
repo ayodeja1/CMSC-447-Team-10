@@ -7,7 +7,7 @@ import AccountConnection from './AccountConnection.jsx'
 import useAccountTickets from './useAccountTickets.js'
 import { canTicketAction, ticketRoles } from './ticketPermissions.js'
 import { initialTickets, ticketReducer, ticketsForPage } from './tickets.js'
-import { emptyHistory, markupReducer } from './markup.js'
+import { emptyHistory, loadMarkups, markupReducer, markupStorageKey, saveMarkups } from './markup.js'
 import {
   ArrowDownToLine, Bell, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown,
   CircleHelp, FileImage, FileText, FolderOpen, Layers3, Minus, MoreHorizontal,
@@ -42,6 +42,7 @@ function App() {
   const [ticketMessage, setTicketMessage] = useState('')
   const [drawingReady, setDrawingReady] = useState(true)
   const [markups, dispatchMarkup] = useReducer(markupReducer, {})
+  const [markupKey, setMarkupKey] = useState('')
   const [documentVersion, setDocumentVersion] = useState(0)
   const [page, setPage] = useState(1)
   const history = markups[page] || emptyHistory
@@ -71,6 +72,7 @@ function App() {
     observer.observe(viewerRef.current)
     return () => observer.disconnect()
   }, [])
+  useEffect(() => { if (markupKey) saveMarkups(window.localStorage, markupKey, markups) }, [markupKey, markups])
 
   function chooseFile(event) {
     const selected = event.target.files?.[0]
@@ -79,7 +81,9 @@ function App() {
     const allowed = selected.type === 'application/pdf' || /\.pdf$/i.test(selected.name) || selected.type.startsWith('image/')
     if (!allowed) { setError('Choose a PDF or image file.'); return }
     setFile(selected); setPage(1); setPageCount(1); setPageRatio(1600 / 1100); resetView(); setError(''); endPan()
-    setDrawingReady(false); setDocumentVersion(value => value + 1); dispatchMarkup({ type: 'reset' }); setTool('pan')
+    const key = markupStorageKey(selected, account.mode === 'account' ? account.revisionId : '')
+    setMarkupKey(key); setDrawingReady(false); setDocumentVersion(value => value + 1)
+    dispatchMarkup({ type: 'load', state: loadMarkups(window.localStorage, key) }); setTool('pan')
     account.resetDrawing(); dispatchTicket({ type: 'reset' }); setSelectedTicketId(null); setPendingPosition(null); setTicketMessage('')
   }
 
@@ -220,7 +224,7 @@ function App() {
         {selectedTicket && <TicketDetails key={`${documentVersion}-${account.mode}-${account.revisionId}-${selectedTicket.id}-${role}`} ticket={selectedTicket} role={role} preview={account.mode === 'preview'} busy={account.busy || account.loading} onAction={ticketAction} onClose={() => setSelectedTicketId(null)} />}
         {pendingPosition && canCreateForRole && <TicketDialog account={account.mode === 'account'} page={page} onCreate={createTicket} onCancel={() => setPendingPosition(null)} />}
         <div className="details-row"><div className="sheet-details"><div className="detail-icon"><FileImage size={18}/></div><div><strong>Sheet information</strong><span>{file ? 'Local drawing · discipline and scale are not specified' : <>Sample metadata <b>·</b> Architectural <b>·</b> Scale: 1/8&quot; = 1&apos;-0&quot;</>}</span></div></div><button className="details-toggle">View details <ChevronDown size={15}/></button></div>
-        <div className="upload-hint"><span>{account.mode === 'account' ? 'Account tickets use the selected saved drawing. Markups stay in this tab; downloads contain the original file.' : 'Tip: Use Pan, Freehand markup, or Place ticket. Tickets and markups stay in this tab; downloads contain the original file.'}</span><button onClick={() => document.getElementById('file-input').click()}>Choose a drawing <Upload size={14}/></button></div>
+        <div className="upload-hint"><span>{account.mode === 'account' ? 'Account tickets use the selected saved drawing. Markups are saved on this device; downloads contain the original file.' : 'Tip: Use Pan, Freehand markup, or Place ticket. Markups are saved on this device; preview tickets stay in this tab.'}</span><button onClick={() => document.getElementById('file-input').click()}>Choose a drawing <Upload size={14}/></button></div>
       </section>
     </main>
   </div>

@@ -10,6 +10,7 @@ export interface Ticket {
   id: string; revision_id: string; page_no: number; x_norm: number; y_norm: number
   title: string; description: string; status: TicketStatus; creator_id: string; assignee_id?: string | null; comments: TicketComment[]
 }
+export interface PlanMember { id: string; label: string; role: string }
 export type NewTicket = Pick<Ticket, 'revision_id' | 'page_no' | 'x_norm' | 'y_norm' | 'title' | 'description'>
 export type TicketPatch = Partial<Pick<Ticket, 'title' | 'description' | 'status'>>
 export interface Gateway {
@@ -20,6 +21,8 @@ export interface Gateway {
   create(token: string, input: NewTicket, author: string): Promise<Ticket>
   update(token: string, ticket: Ticket, patch: TicketPatch): Promise<Ticket>
   comment(token: string, ticket: Ticket, text: string, author: string, role: TicketRole): Promise<TicketComment>
+  listMembers(token: string, revision: string): Promise<PlanMember[]>
+  removeMember(token: string, revision: string, user: string): Promise<void>
 }
 export function roleFor(actor: Actor, revision: string): TicketRole {
   const role = Object.hasOwn(actor.roles, revision) ? actor.roles[revision] : undefined

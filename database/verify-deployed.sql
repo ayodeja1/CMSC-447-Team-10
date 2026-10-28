@@ -3,8 +3,8 @@
 -- Run the whole file; on ANY error issue ROLLBACK before doing anything else.
 BEGIN;
 DO $$ BEGIN
-  IF (SELECT count(*) FROM pg_policies WHERE schemaname='public' AND policyname LIKE 's14_%') <> 11 THEN
-    RAISE EXCEPTION 'Expected 11 deployed SCRUM-14 policies';
+  IF (SELECT count(*) FROM pg_policies WHERE schemaname='public' AND (policyname LIKE 's14_%' OR policyname LIKE 's57_%')) <> 12 THEN
+    RAISE EXCEPTION 'Expected 12 deployed SiteSync policies';
   END IF;
   IF EXISTS(SELECT 1 FROM auth.users WHERE id::text LIKE 'f1400000-%') THEN
     RAISE EXCEPTION 'Fixture identity prefix already exists; refusing to reuse it';

@@ -5,6 +5,7 @@ import { soleRevisionToLoad } from './ticketApi.js'
 export default function AccountConnection({ account, hasFile, onModeChange, onRevisionChange }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showMembers, setShowMembers] = useState(false)
   async function signIn(event) {
     event.preventDefault()
     const supplied = password
@@ -44,6 +45,10 @@ export default function AccountConnection({ account, hasFile, onModeChange, onRe
         {account.revisionId && <button className="button secondary" disabled={account.busy || account.authBusy || account.loading} onClick={() => onRevisionChange(account.revisionId)}>Reload drawing tickets</button>}
         {!account.revisions.length && <p>No drawings are assigned to this account. An administrator must grant drawing access.</p>}
         {account.role && <p role="status">Account ticket role: {accountRoleLabels[account.role]}. Every save is checked by the server.</p>}
+        {account.role === 'admin' && account.revisionId && <div className="member-management">
+          <button className="button secondary" disabled={account.busy} onClick={async () => { if (!showMembers) await account.loadMembers(); setShowMembers(value => !value) }}>{showMembers ? 'Hide plan members' : 'Manage plan members'}</button>
+          {showMembers && <ul aria-label="Plan members">{account.members.map(member => <li key={member.id}><span>{member.label} · {member.role}</span>{member.id !== account.user.id && <button className="button secondary" disabled={account.busy} onClick={() => { if (window.confirm(`Remove ${member.label} from this plan?`)) void account.removeMember(member.id) }}>Remove</button>}</li>)}</ul>}
+        </div>}
       </>}
       {account.error && <p className="connection-error" role="alert">{account.error}</p>}
       <p>Account tickets never fall back to local saves when the service is unavailable. Markups remain local.</p>

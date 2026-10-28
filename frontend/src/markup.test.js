@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { drawingPoint, markupReducer, strokePath } from './markup.js'
+import { drawingPoint, loadMarkups, markupReducer, markupStorageKey, saveMarkups, strokePath } from './markup.js'
 
 const stroke = { points: [{ x: 0.2, y: 0.3 }, { x: 0.4, y: 0.5 }] }
 const dispatch = (state, type, page = 1) => markupReducer(state, { type, page, stroke })
@@ -50,4 +50,15 @@ test('coordinates remain anchored when drawing is panned, zoomed or resized', ()
 test('a single click produces a visible round-cap path', () => {
   assert.equal(strokePath([{ x: 0.2, y: 0.3 }]), 'M 0.2 0.3 L 0.2 0.3')
   assert.equal(strokePath([]), '')
+})
+
+test('markups save and load by drawing without persisting undo history', () => {
+  const values = new Map()
+  const storage = { getItem: key => values.get(key) || null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) }
+  const key = markupStorageKey({ name: 'plan.pdf', size: 100, lastModified: 2, type: 'application/pdf' })
+  const state = dispatch({}, 'add', 2)
+  assert.equal(saveMarkups(storage, key, state), true)
+  assert.deepEqual(loadMarkups(storage, key), { 2: { past: [], present: [stroke], future: [] } })
+  assert.deepEqual(loadMarkups(storage, 'missing'), {})
+  values.set('bad', '{'); assert.deepEqual(loadMarkups(storage, 'bad'), {})
 })
