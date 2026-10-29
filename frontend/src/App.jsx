@@ -12,7 +12,7 @@ import { exportPlanData } from './ticketApi.js'
 import {
   ArrowDownToLine, Bell, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown,
   CircleHelp, FileImage, FileText, FolderOpen, Layers3, Minus, MoreHorizontal,
-  MapPin, Move, Pencil, Plus, Redo2, RotateCcw, Search, Settings2, Trash2, Undo2, Upload,
+  MapPin, Moon, Move, Pencil, Plus, Redo2, RotateCcw, Search, Settings2, Sun, Trash2, Undo2, Upload,
 } from 'lucide-react'
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL(
@@ -29,6 +29,7 @@ const demoDrawing = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height
 </g><g fill="#304858" font-family="Arial,sans-serif"><text x="140" y="95" font-size="28" font-weight="bold">LEVEL 01 — FLOOR PLAN</text><text x="142" y="930" font-size="18">A-101  ·  1/8" = 1'-0"</text><text x="1110" y="920" font-size="18">NORTH</text></g><path d="M1185 880v-65m0 0-14 20m14-20 14 20" stroke="#bf704f" stroke-width="4"/></svg>`
 
 function App() {
+  const [theme, setTheme] = useState(() => window.localStorage.getItem('fieldnote-theme') || 'light')
   const [file, setFile] = useState(null)
   const [tool, setTool] = useState('pan')
   const [previewRole, setRole] = useState('member')
@@ -74,6 +75,10 @@ function App() {
     return () => observer.disconnect()
   }, [])
   useEffect(() => { if (markupKey) saveMarkups(window.localStorage, markupKey, markups) }, [markupKey, markups])
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    window.localStorage.setItem('fieldnote-theme', theme)
+  }, [theme])
 
   function chooseFile(event) {
     const selected = event.target.files?.[0]
@@ -213,7 +218,7 @@ function App() {
     </aside>
 
     <main className="main-area">
-      <header className="topbar"><div className="breadcrumbs"><span>Harbor House</span><ChevronRight size={15} /><span>Sheets</span><ChevronRight size={15} /><strong>A-101</strong></div><div className="top-actions"><button className="icon-button" aria-label="Search"><Search size={18} /></button><button className="icon-button" aria-label="Notifications"><Bell size={18} /><i className="notification-dot" /></button><div className="top-divider"/><button className="help-button"><CircleHelp size={17} />Help</button></div></header>
+      <header className="topbar"><div className="breadcrumbs"><span>Harbor House</span><ChevronRight size={15} /><span>Sheets</span><ChevronRight size={15} /><strong>A-101</strong></div><div className="top-actions"><button className="icon-button" aria-label="Search"><Search size={18} /></button><button className="icon-button" aria-label="Notifications"><Bell size={18} /><i className="notification-dot" /></button><button className="icon-button theme-toggle" aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`} title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`} aria-pressed={theme === 'dark'} onClick={() => setTheme(current => current === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</button><div className="top-divider"/><button className="help-button"><CircleHelp size={17} />Help</button></div></header>
       <section className="content">
         <div className="sheet-heading"><div><div className="eyebrow">ARCHITECTURAL <span>•</span> CURRENT REVISION</div><h1>{file?.name || 'Level 01 Floor Plan'}</h1><p>{file ? account.mode === 'account' ? 'Drawing file stays local · account tickets are saved separately' : 'Local preview · changes are not uploaded' : 'Ground floor · Harbor House Residence'}</p></div><div className="heading-actions"><button className="button secondary" onClick={savePlanData} title="Save tickets and markups from this plan"><ArrowDownToLine size={16}/>Save plan data</button><button className="button secondary" onClick={downloadFile} disabled={!file}><ArrowDownToLine size={16}/>Download</button><button className="button primary" onClick={() => document.getElementById('file-input').click()}><Upload size={16}/>Upload drawing</button><input id="file-input" type="file" accept="application/pdf,image/*" hidden onChange={chooseFile}/></div></div>
         <AccountConnection account={account} hasFile={Boolean(file)} onModeChange={changeTicketMode} onRevisionChange={changeRevision} />
