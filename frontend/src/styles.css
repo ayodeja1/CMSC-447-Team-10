@@ -98,3 +98,19 @@
 .confirm-prompt{font-size:11px;color:#c43d31;font-weight:600}
 .remove-member-btn{color:#b33e31;border-color:#f1c5c0}
 .remove-member-btn:hover{background:#fdf2f1;border-color:#e49b94}
+
+/* Dark theme keeps drawings white for legibility while dimming the surrounding workspace. */
+:root[data-theme='dark']{color-scheme:dark;color:#d8e1e7;background:#11171c}
+:root[data-theme='dark'] body,:root[data-theme='dark'] .main-area{background:#11171c}
+:root[data-theme='dark'] .sidebar,:root[data-theme='dark'] .topbar,:root[data-theme='dark'] .viewer-card,:root[data-theme='dark'] .viewer-toolbar,:root[data-theme='dark'] .ticket-details,:root[data-theme='dark'] .role-preview,:root[data-theme='dark'] .account-connection,:root[data-theme='dark'] .ticket-dialog{background:#182027;border-color:#2d3942;color:#d8e1e7}
+:root[data-theme='dark'] .project-switch,:root[data-theme='dark'] .button.secondary,:root[data-theme='dark'] .detail-icon,:root[data-theme='dark'] .page-control input,:root[data-theme='dark'] .ticket-dialog input,:root[data-theme='dark'] .ticket-dialog textarea,:root[data-theme='dark'] .role-preview select,:root[data-theme='dark'] .ticket-actions select,:root[data-theme='dark'] .ticket-comment-form textarea,:root[data-theme='dark'] .account-sign-in input,:root[data-theme='dark'] .drawing-access-label select{background:#202a32;border-color:#3a4852;color:#e7edf1}
+:root[data-theme='dark'] .project-switch:hover,:root[data-theme='dark'] .button.secondary:hover,:root[data-theme='dark'] .nav-item:hover,:root[data-theme='dark'] .sheet-item:hover,:root[data-theme='dark'] .icon-button:hover,:root[data-theme='dark'] .tool-button:hover,:root[data-theme='dark'] .zoom-button:hover,:root[data-theme='dark'] .page-arrow:hover{background:#27323a;color:#f3f6f8}
+:root[data-theme='dark'] .nav-item.active,:root[data-theme='dark'] .sheet-item.selected,:root[data-theme='dark'] .tool-button.active-tool,:root[data-theme='dark'] .connection-modes button[aria-pressed=true]{background:#3b2925;color:#f0a88e;border-color:#b9684d}
+:root[data-theme='dark'] .topbar,:root[data-theme='dark'] .sidebar,:root[data-theme='dark'] .viewer-toolbar,:root[data-theme='dark'] .viewer-footer,:root[data-theme='dark'] .profile,:root[data-theme='dark'] .details-row,:root[data-theme='dark'] .member-management li,:root[data-theme='dark'] .ticket-comments li{border-color:#2d3942}
+:root[data-theme='dark'] .sheet-heading h1,:root[data-theme='dark'] .breadcrumbs strong,:root[data-theme='dark'] .sheet-details strong,:root[data-theme='dark'] .ticket-details h2,:root[data-theme='dark'] .plan-member-info strong{color:#edf2f5}
+:root[data-theme='dark'] .breadcrumbs,:root[data-theme='dark'] .top-actions,:root[data-theme='dark'] .sheet-heading p,:root[data-theme='dark'] .sheet-details span,:root[data-theme='dark'] .ticket-details small,:root[data-theme='dark'] .role-preview p,:root[data-theme='dark'] .account-connection p,:root[data-theme='dark'] .ticket-dialog p{color:#9cabb5}
+:root[data-theme='dark'] .drawing-stage{background-color:#12191e;background-image:radial-gradient(#34414a .8px,transparent .8px)}
+:root[data-theme='dark'] .drawing-surface,:root[data-theme='dark'] .sample-drawing,:root[data-theme='dark'] .react-pdf__Page{background:#fff}
+:root[data-theme='dark'] .theme-toggle{color:#e6b56d;background:#2b3031}
+:root[data-theme='dark'] .plan-members-list,:root[data-theme='dark'] .plan-member-row{border-color:#2d3942}
+:root[data-theme='dark'] .plan-role-indicator.restricted-access{background:#202a32;color:#aab7bf;border-color:#394650}
