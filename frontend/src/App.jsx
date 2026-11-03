@@ -21,15 +21,15 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL(
 ).toString()
 
 const demoDrawing = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1100" viewBox="0 0 1600 1100">
-<rect width="1600" height="1100" fill="#fff"/><g fill="none" stroke="#263a48" stroke-width="3">
+<rect width="1600" height="1100" fill="#fff"/><g fill="none" stroke="#334155" stroke-width="3">
 <path d="M140 150H1050V875H140z M1050 150h390v725h-390 M140 420h910 M550 150v270 M740 420v455 M140 650h600 M740 650h310"/>
 <path d="M190 195h300v170H190z M610 195h390v170H610z M1090 195h310v250h-310z M1090 490h310v335h-310z M190 465h500v150H190z M190 700h500v125H190z"/>
-<path d="M215 220h250M215 250h180M630 225h350M630 255h260M1120 220h250M1120 250h200M1120 520h250M1120 550h200" stroke="#81919a" stroke-width="2"/>
-<path d="M100 150v725m-12 0h24m-24-725h24 M140 910h910m0-12v24m-910-24v24" stroke="#bf704f" stroke-width="2"/>
-</g><g fill="#304858" font-family="Arial,sans-serif"><text x="140" y="95" font-size="28" font-weight="bold">LEVEL 01 — FLOOR PLAN</text><text x="142" y="930" font-size="18">A-101  ·  1/8" = 1'-0"</text><text x="1110" y="920" font-size="18">NORTH</text></g><path d="M1185 880v-65m0 0-14 20m14-20 14 20" stroke="#bf704f" stroke-width="4"/></svg>`
+<path d="M215 220h250M215 250h180M630 225h350M630 255h260M1120 220h250M1120 250h200M1120 520h250M1120 550h200" stroke="#94a3b8" stroke-width="2"/>
+<path d="M100 150v725m-12 0h24m-24-725h24 M140 910h910m0-12v24m-910-24v24" stroke="#2563eb" stroke-width="2"/>
+</g><g fill="#334155" font-family="Arial,sans-serif"><text x="140" y="95" font-size="28" font-weight="bold">LEVEL 01 — FLOOR PLAN</text><text x="142" y="930" font-size="18">A-101  ·  1/8" = 1'-0"</text><text x="1110" y="920" font-size="18">NORTH</text></g><path d="M1185 880v-65m0 0-14 20m14-20 14 20" stroke="#2563eb" stroke-width="4"/></svg>`
 
 function App() {
-  const [theme, setTheme] = useState(() => window.localStorage.getItem('fieldnote-theme') || 'light')
+  const [theme, setTheme] = useState(() => window.localStorage.getItem('sitesync-theme') || 'light')
   const [file, setFile] = useState(null)
   const [tool, setTool] = useState('pan')
   const [previewRole, setRole] = useState('member')
@@ -77,7 +77,7 @@ function App() {
   useEffect(() => { if (markupKey) saveMarkups(window.localStorage, markupKey, markups) }, [markupKey, markups])
   useEffect(() => {
     document.documentElement.dataset.theme = theme
-    window.localStorage.setItem('fieldnote-theme', theme)
+    window.localStorage.setItem('sitesync-theme', theme)
   }, [theme])
 
   function chooseFile(event) {
@@ -200,7 +200,7 @@ function App() {
 
   return <div className="app-shell">
     <aside className="sidebar">
-      <div className="brand"><div className="brand-mark"><Layers3 size={19} /></div><span>fieldnote</span><button className="icon-button tiny" aria-label="Collapse sidebar"><ChevronsUpDown size={16} /></button></div>
+      <div className="brand"><div className="brand-mark"><Layers3 size={19} /></div><span>SiteSync</span><button className="icon-button tiny" aria-label="Collapse sidebar"><ChevronsUpDown size={16} /></button></div>
       <button className="project-switch"><span className="project-avatar">H</span><span className="project-label"><strong>Harbor House</strong><small>Northfield Construction</small></span><ChevronDown size={16} /></button>
       <div className="nav-section"><div className="section-title">WORKSPACE</div>
         <button className="nav-item active"><Layers3 size={17} />Sheets <span className="nav-count">12</span></button>
