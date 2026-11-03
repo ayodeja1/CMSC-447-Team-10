@@ -1,8 +1,10 @@
-# CMSC 447 - Team 10
+# SiteSync — CMSC 447 Team 10
 
 ## Project
 
-Architectural/Engineering Punch List Documentation Software
+Modern punch list documentation and field tracking for architectural and engineering projects.
+
+Zakari James, Rukvith Challa, Ayodeji Adesina · Section 6 Team 10
 
 ## Project Overview
 
