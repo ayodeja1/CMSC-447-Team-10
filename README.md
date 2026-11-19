@@ -196,7 +196,9 @@ in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Sprint Status
 
-### Sprint 1 - in progress
+### Sprint 1 - historical snapshot
+
+This section records earlier setup work, not the current sprint. See the Jira Sprint 3 board for ongoing work.
 
 | Item | Status |
 | --- | --- |
@@ -206,18 +208,18 @@ in [CONTRIBUTING.md](CONTRIBUTING.md).
 | Project-wide README | Complete |
 | Frontend framework selection | React + Vite for initial implementation |
 | Drawing viewer | Initial PDF/image viewer implemented in `frontend/` |
-| Backend framework selection | Pending team decision |
+| Backend framework selection | Express + TypeScript present in backend scaffold; integration review pending |
 | Database | Supabase PostgreSQL; SCRUM-14 migration deployed; Contractor JWT verified |
 
-### Open team decisions
+### Current implementation and verification work
 
-The following affect everyone and need to be agreed on as a team:
+The following Jira tasks remain open; these are **not** delivered features:
 
-1. Backend framework and language
-2. Deployment platform
-3. Authentication approach
+1. [SCRUM-104 — Deploy the frontend and Express server](https://umbc-team-soft-engineering-447.atlassian.net/browse/SCRUM-104)
+2. [SCRUM-105 — Review RLS policies against the permission matrix](https://umbc-team-soft-engineering-447.atlassian.net/browse/SCRUM-105)
+3. [SCRUM-106 — End-to-end role verification](https://umbc-team-soft-engineering-447.atlassian.net/browse/SCRUM-106)
 
-Record decisions in this README once they are made.
+Keep architecture decisions and actual implementation status in the README as the project evolves.
 
 ### Repository administration
 
