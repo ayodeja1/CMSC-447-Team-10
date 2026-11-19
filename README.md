@@ -51,11 +51,11 @@ are working from the same record.
 
 Team 10 - CMSC 447 Software Engineering I
 
-| Member | GitHub | Sprint 1 area |
+| Member | GitHub | Documented contributions |
 | --- | --- | --- |
 | Rukvith Reddy Challa | `rukvith21` | Repository structure, frontend |
-| TBD | `ayodeja1` | TBD |
-| TBD | TBD | TBD |
+| Ayodeji Adesina | `ayodeja1` | Repository creation; ticket-save API (SCRUM-54); UI documentation (SCRUM-108) |
+| Zakari James | Not recorded | UI/auth design tasks (SCRUM-6, SCRUM-13) |
 
 ## Repository Structure
 
@@ -112,6 +112,8 @@ archived-project session checks remain pending.
 Project documentation lives in [docs/](docs/), organized into sprint reports,
 requirements, diagrams, architecture notes, and UI design. See
 [docs/README.md](docs/README.md) for what belongs where.
+The [UI Design Document (Version 2)](docs/ui-design/README.md) is indexed in GitHub;
+the shared working document remains in Google Drive.
 
 Documents are added as they are produced during the semester.
 
