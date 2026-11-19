@@ -202,3 +202,17 @@ rejection, and plan data export formatting.
   `App.jsx`.
 - All 31 unit tests pass (`src/planMembers.test.js` covers admin authorization, non-admin
   rejection, nonexistent user handling, and reducer state transitions).
+
+## Drawing selection validation (Sprint 3)
+
+Local preview accepts PDF, PNG, JPEG, WebP, and GIF drawings up to **50 MiB**.
+Unsupported, empty, oversized, or mismatched-type selections show an inline
+error near the drawing picker, without replacing the current drawing or losing
+its markups and ticket context. Some operating systems do not report MIME types;
+in that case the supported extension is used and the viewer still checks that
+the file can open. This is **client-side selection validation only**; it does
+not upload drawings to Supabase and must not substitute for server-side upload
+validation when the upload endpoint is implemented.
+
+Run `npm test` to check `src/drawingUpload.test.js` alongside the existing
+frontend tests. A full browser regression is still recommended before merge.

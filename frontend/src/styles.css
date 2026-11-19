@@ -113,3 +113,6 @@
 :root[data-theme='dark'] .theme-toggle{color:#fbbf24;background:#1e293b}
 :root[data-theme='dark'] .plan-members-list,:root[data-theme='dark'] .plan-member-row{border-color:#334155}
 :root[data-theme='dark'] .plan-role-indicator.restricted-access{background:#1e293b;color:#94a3b8;border-color:#334155}
+
+/* Keep rejected drawing feedback visible beside the upload controls. */
+.drawing-file-error{margin:-9px 0 15px;padding:10px 12px;border:1px solid #fecaca;border-radius:7px;background:#fef2f2;color:#991b1b;font-size:12px;line-height:1.4}
