@@ -176,9 +176,19 @@ test('only admins can list and remove other plan members', async () => {
   const f = await setup()
   try {
     const path = '/api/revisions/' + revision + '/members'
-    assert.equal((await f.request(path, 'manager')).response.status, 403)
+    // Check both read and mutation endpoints. Denied calls must not write.
+    for (const [role, expected] of [
+      ['manager', 403], ['contractor', 403], ['outsider', 403],
+      ['expired', 401], [undefined, 401],
+    ] as const) {
+      assert.equal((await f.request(path, role)).response.status, expected, `list blocked for ${role}`)
+      assert.equal((await f.request(path + '/' + otherTicketId, role, 'DELETE')).response.status, expected, `delete blocked for ${role}`)
+    }
+    assert.equal((await f.request('/api/revisions/' + otherRevision + '/members', 'admin')).response.status, 403)
+    assert.equal(f.writes(), 0, 'denied member requests must not reach the database write operation')
     assert.equal((await f.request(path, 'admin')).response.status, 200)
     assert.equal((await f.request(path + '/' + userId, 'admin', 'DELETE')).response.status, 409)
     assert.equal((await f.request(path + '/' + otherTicketId, 'admin', 'DELETE')).response.status, 404)
+    assert.equal(f.writes(), 0)
   } finally { await f.close() }
 })
