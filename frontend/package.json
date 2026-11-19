@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test": "node --test src/markup.test.js src/tickets.test.js src/ticketPermissions.test.js src/ticketApi.test.js src/planMembers.test.js",
+    "test": "node --test src/markup.test.js src/tickets.test.js src/ticketPermissions.test.js src/ticketApi.test.js src/planMembers.test.js src/drawingUpload.test.js",
     "preview": "vite preview"
   },
   "dependencies": {
