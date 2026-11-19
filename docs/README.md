@@ -13,8 +13,9 @@ created over the course of the semester.
 | `architecture/` | System design and architecture decisions |
 | `ui-design/` | Wireframes, mockups, and UI design notes |
 
-Subdirectories currently contain only a `.gitkeep` file, since Git does not
-track empty directories.
+Some directories contain completed documents while others still use `.gitkeep`
+placeholders. The [SiteSync UI Design Document](ui-design/README.md) is indexed
+here and links to its shared Google Drive source.
 
 ## Conventions
 

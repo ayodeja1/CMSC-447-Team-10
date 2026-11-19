@@ -51,11 +51,11 @@ are working from the same record.
 
 Team 10 - CMSC 447 Software Engineering I
 
-| Member | GitHub | Sprint 1 area |
+| Member | GitHub | Documented contributions |
 | --- | --- | --- |
 | Rukvith Reddy Challa | `rukvith21` | Repository structure, frontend |
-| TBD | `ayodeja1` | TBD |
-| TBD | TBD | TBD |
+| Ayodeji Adesina | `ayodeja1` | Repository creation; ticket-save API (SCRUM-54); UI documentation (SCRUM-108) |
+| Zakari James | Not recorded | UI/auth design tasks (SCRUM-6, SCRUM-13) |
 
 ## Repository Structure
 
@@ -112,6 +112,8 @@ archived-project session checks remain pending.
 Project documentation lives in [docs/](docs/), organized into sprint reports,
 requirements, diagrams, architecture notes, and UI design. See
 [docs/README.md](docs/README.md) for what belongs where.
+The [UI Design Document (Version 2)](docs/ui-design/README.md) is indexed in GitHub;
+the shared working document remains in Google Drive.
 
 Documents are added as they are produced during the semester.
 
@@ -194,7 +196,9 @@ in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Sprint Status
 
-### Sprint 1 - in progress
+### Sprint 1 - historical snapshot
+
+This section records earlier setup work, not the current sprint. See the Jira Sprint 3 board for ongoing work.
 
 | Item | Status |
 | --- | --- |
@@ -204,18 +208,18 @@ in [CONTRIBUTING.md](CONTRIBUTING.md).
 | Project-wide README | Complete |
 | Frontend framework selection | React + Vite for initial implementation |
 | Drawing viewer | Initial PDF/image viewer implemented in `frontend/` |
-| Backend framework selection | Pending team decision |
+| Backend framework selection | Express + TypeScript present in backend scaffold; integration review pending |
 | Database | Supabase PostgreSQL; SCRUM-14 migration deployed; Contractor JWT verified |
 
-### Open team decisions
+### Current implementation and verification work
 
-The following affect everyone and need to be agreed on as a team:
+The following Jira tasks remain open; these are **not** delivered features:
 
-1. Backend framework and language
-2. Deployment platform
-3. Authentication approach
+1. [SCRUM-104 — Deploy the frontend and Express server](https://umbc-team-soft-engineering-447.atlassian.net/browse/SCRUM-104)
+2. [SCRUM-105 — Review RLS policies against the permission matrix](https://umbc-team-soft-engineering-447.atlassian.net/browse/SCRUM-105)
+3. [SCRUM-106 — End-to-end role verification](https://umbc-team-soft-engineering-447.atlassian.net/browse/SCRUM-106)
 
-Record decisions in this README once they are made.
+Keep architecture decisions and actual implementation status in the README as the project evolves.
 
 ### Repository administration
 

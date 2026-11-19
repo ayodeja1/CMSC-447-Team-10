@@ -118,11 +118,13 @@ branch and check that it runs rather than only reading the diff.
 
 ## Technology decisions
 
-Frontend, backend, and database technologies are **not yet selected**. Do not
-install a framework or add dependencies for a shared layer without agreeing on
-it with the team first, because that choice affects everyone. Once a decision
-is made, record it in the root [README](README.md) so it is written down
-somewhere other than a chat message.
+The repository currently contains **React + Vite** frontend code, an
+**Express + TypeScript** backend scaffold, and **Supabase PostgreSQL** database
+integration. See the root [README](README.md) and the READMEs in those
+folders for what has actually been implemented, deployed, or still requires
+verification. Do not replace shared technologies or add major dependencies
+without first discussing the change with the team. Record agreed changes in
+the root README rather than only in chat.
 
 ## Keeping your branch current
 
