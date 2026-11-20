@@ -6,14 +6,15 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test": "node --test src/markup.test.js src/tickets.test.js src/ticketPermissions.test.js src/ticketApi.test.js src/planMembers.test.js",
+    "test": "node --test src/*.test.js",
     "preview": "vite preview"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "react-pdf": "^9.2.1"
+    "react-pdf": "^9.2.1",
+    "react-router-dom": "^6.28.0"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.4",

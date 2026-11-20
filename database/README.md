@@ -32,6 +32,14 @@ profile email is not granted.
 - `migrations/20261026_scrum14_ticket_permissions.sql`: one-time migration.
 - `migrations/20261026_scrum14_ticket_permissions.rollback.sql`: immediate
   rollback to default deny, preserving application data and RLS.
+- `migrations/20261120_scrum63_signup_profiles.sql` (+ `.rollback.sql`): SCRUM-63/64
+  self sign-up. Adds 'Pending' and 'Denied' roles (neither grants any access).
+  An `AFTER INSERT` trigger on `auth.users` creates an active `public.users`
+  profile with the Pending role (email lowercased, display name from sign-up
+  metadata, trimmed to 80 chars), with or without email confirmation. Users can
+  read only their own profile and role, so the app can show their status. An
+  Admin approves by assigning a real role, or rejects with 'Denied'. Apply after SCRUM-14; not yet applied to the shared project.
+- `tests/signup.test.mjs`: trigger, privilege and rollback tests for SCRUM-63.
 - `tests/schema.sql`: disposable schema fixture based on the observed team DDL.
 - `tests/permissions.test.mjs`: PostgreSQL role/RLS tests using local PGlite.
 

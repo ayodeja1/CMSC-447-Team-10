@@ -43,7 +43,7 @@ export default function DrawingSurface({ width, ratio, zoom, pan, tool, marks, o
       style={{ pointerEvents: ready && tool !== 'pan' ? 'auto' : 'none' }}
       onPointerDown={begin} onPointerMove={extend} onPointerUp={finish}
       onPointerCancel={cancel} onLostPointerCapture={cancel}>
-      {marks.map((stroke, index) => <path key={index} className="markup-stroke" d={strokePath(stroke.points)} />)}
+      {marks.map((stroke, index) => <path key={stroke.id || index} className="markup-stroke" d={strokePath(stroke.points)} />)}
       {draft.length > 0 && <path className="markup-stroke draft-stroke" d={strokePath(draft)} />}
     </svg>
     {ready && tickets.map(ticket => <button key={ticket.id} type="button"

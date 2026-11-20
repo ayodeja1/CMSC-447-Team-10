@@ -29,7 +29,23 @@ Planned functional areas:
 - Team management and Settings
 - Document viewing with markup, zoom, filtering, download, and export
 
-These are the planned scope of the system, not features that currently exist.
+RFIs, field reports and submittals remain future scope. Everything else below
+works on branch `feature/full-app`.
+
+## What works now
+
+- Accounts: sign-in, sign-up with Admin approval (Pending page), password reset, profile settings.
+- Admin (S9): approve/deny users, change roles, create/archive projects, manage members, security audit log.
+- Projects and sheets grouped by discipline; drawing revisions stored in Supabase Storage.
+- Drawing workspace: PDF/image viewer with zoom and pan, ticket pins, saved markup layers, revision selector.
+- Tickets: Open → In Progress → Review → Complete, assignment and due dates, overdue flags, comments, status history, photo/video gallery.
+- All tickets (filters), My Tasks, PDF punch list export, project documents, in-app notifications, Help.
+
+Every permission is enforced by the API and by Row Level Security. Start with
+[docs/SETUP.md](docs/SETUP.md); the per-role checklist is in
+[docs/test-accounts.md](docs/test-accounts.md), design choices in
+[docs/DECISIONS.md](docs/DECISIONS.md), and status in
+[docs/COMPLETION-REPORT.md](docs/COMPLETION-REPORT.md).
 
 ## Problem / Purpose
 
@@ -62,9 +78,10 @@ Team 10 - CMSC 447 Software Engineering I
 ```
 CMSC-447-Team-10/
 ├── .github/              Pull request and issue templates
-├── frontend/             React drawing viewer
-├── backend/              Server application and API (reserved)
-├── database/             Schema, migrations, seed data (reserved)
+├── frontend/             React + Vite app (React Router)
+├── backend/              Express + TypeScript API (Supabase gateway)
+├── database/             Migrations, rollbacks, seed and RLS tests
+├── shared/               Ticket policy shared by frontend and backend
 ├── tests/                Automated tests (reserved)
 ├── docs/                 Project documentation and deliverables
 │   ├── sprint-reports/
@@ -134,24 +151,15 @@ cd CMSC-447-Team-10
 
 ### Running the application
 
-Run the initial drawing viewer from the frontend directory:
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-Open the URL printed by Vite. Select **Upload drawing** to preview a local PDF
-or image. Files stay in the browser and are not persisted after reload.
-Run `npm run build` in `frontend/` to check the production build.
+Full steps (environment, migrations in order, seed, run, tests) are in
+[docs/SETUP.md](docs/SETUP.md). The backend runs with `npm --prefix backend run dev`
+and the frontend with `npm --prefix frontend run dev`.
 
 ### Environment configuration
 
-When the project needs configuration such as database connection details or
-API keys, those values go in a local `.env` file, which is ignored by
-[.gitignore](.gitignore). Variable names are documented in `.env.example`.
-Never commit credentials.
+Configuration lives in `backend/.env`, which is git-ignored; variable names are
+in `backend/.env.example`. Only the Supabase **publishable** key is used. Never
+commit credentials, and never use a service-role or secret key.
 
 ## Git Workflow
 

@@ -1,96 +1,120 @@
-import { createClient } from '@supabase/supabase-js'
-import { storageTicketStatuses, type TicketRole, type TicketStatus } from '../../shared/ticketPolicy.mjs'
-import { ApiError, uuidPattern, type Actor, type Gateway, type Ticket, type TicketComment } from './contracts.js'
+import { storageTicketStatuses } from '../../shared/ticketPolicy.mjs'
+import { ApiError, uuidPattern, type Actor, type Gateway, type Me, type Role, type Ticket, type TicketComment } from './contracts.js'
+import { authError, configuredClient, databaseError, roleFromName, settings, storageReady, userFor } from './supabase.js'
+import { adminGateway } from './gatewayAdmin.js'
+import { ticketGateway } from './gatewayTickets.js'
+import { rowComment, rowTicket, ticketSelection, type RawComment } from './ticketRows.js'
+export { rowTicket, ticketSelection } from './ticketRows.js'
+import { sheetGateway } from './gatewaySheets.js'
+import { markupGateway } from './gatewayMarkups.js'
+import { documentGateway } from './gatewayDocuments.js'
+export { roleFromName, roleNames } from './supabase.js'
 
-export function roleFromName(name: unknown): TicketRole | null {
-  if (name === 'Contractor') return 'contractor'
-  if (name === 'Project Manager') return 'project_manager'
-  if (name === 'Admin') return 'admin'
-  return null
-}
-function configuredClient(token?: string) {
-  const url = process.env.SUPABASE_URL
-  const key = process.env.SUPABASE_PUBLISHABLE_KEY
-  if (!url || !key || key.startsWith('sb_secret_')) throw new ApiError(503, 'Account service is not configured')
-  try {
-    const payload = JSON.parse(Buffer.from(key.split('.')[1] || '', 'base64url').toString())
-    if (payload.role === 'service_role') throw new ApiError(503, 'Account service requires a publishable key')
-  } catch (error) { if (error instanceof ApiError) throw error }
-  return createClient(url, key, {
-    global: token ? { headers: { Authorization: 'Bearer ' + token } } : undefined,
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-  })
-}
-function databaseError(error: { code?: string } | null): void {
-  if (!error) return
-  if (error.code === '42501') throw new ApiError(403, 'Drawing access denied')
-  if (['23514', '23502', '22001', '22P02'].includes(error.code || '')) throw new ApiError(400, 'Invalid ticket information')
-  if (error.code === '23503') throw new ApiError(409, 'The drawing or ticket is no longer available')
-  throw new ApiError(503, 'Ticket storage is unavailable')
-}
-function storageReady() {
-  if (process.env.TICKET_AUTHORIZATION_READY !== 'true') throw new ApiError(503, 'Saved tickets are awaiting database permission setup')
-}
-const selection = 'ticket_id,revision_id,page_no,x_norm,y_norm,title,description,status,creator_id,assignee_id,comments:comments!comments_ticket_id_fkey(comment_id,body,author_id,created_at,author:users!comments_author_id_fkey(display_name))'
-type RawComment = { comment_id: string; body: string; author_id: string; created_at?: string; author?: { display_name?: string } | null }
-function rowComment(row: RawComment, role?: TicketRole): TicketComment {
-  return { id: row.comment_id, text: row.body, author_id: row.author_id, author_role: role || null,
-    author_label: row.author?.display_name || 'Project participant', created_at: row.created_at }
-}
-function rowTicket(data: unknown): Ticket {
-  const row = data as Omit<Ticket, 'id' | 'comments' | 'status'> & { ticket_id: string; status: string; comments?: RawComment[] }
-  const status = Object.entries(storageTicketStatuses).find(([, stored]) => stored === row.status)?.[0] as TicketStatus | undefined
-  if (!status) throw new ApiError(502, 'Unrecognized saved ticket status')
-  const comments = (row.comments || []).map(item => rowComment(item)).sort((a, b) => (a.created_at || '').localeCompare(b.created_at || '') || a.id.localeCompare(b.id))
-  return { id: row.ticket_id, revision_id: row.revision_id, page_no: row.page_no, x_norm: Number(row.x_norm), y_norm: Number(row.y_norm),
-    title: row.title, description: row.description, status, creator_id: row.creator_id, assignee_id: row.assignee_id, comments }
-}
 export const supabaseGateway: Gateway = {
+  ...adminGateway,
+  ...ticketGateway,
+  ...sheetGateway,
+  ...markupGateway,
+  ...documentGateway,
   async signIn(email, password) {
     const { data, error } = await configuredClient().auth.signInWithPassword({ email, password })
-    if (error && (!error.status || error.status >= 500)) throw new ApiError(503, 'Account service is unavailable')
     if (error?.status === 429) throw new ApiError(429, 'Too many sign-in attempts. Try again later')
-    if (error || !data.session) throw new ApiError(401, 'Email or password is incorrect')
+    authError(error, new ApiError(401, 'Incorrect email or password.'))
+    if (!data.session) throw new ApiError(401, 'Incorrect email or password.')
     return { token: data.session.access_token, expiresAt: (data.session.expires_at || 0) * 1000 }
   },
-  async authenticate(token) {
-    const client = configuredClient(token)
-    const { data, error } = await client.auth.getUser(token)
+  async signUp(email, password, displayName) {
+    // Confirmation links return to the sign-up page flow (sign in, then /pending).
+    const redirect = process.env.CLIENT_ORIGIN ? process.env.CLIENT_ORIGIN.replace(/\/$/, '') + '/signin' : undefined
+    const { data, error } = await configuredClient().auth.signUp({ email, password,
+      options: { data: { display_name: displayName }, ...(redirect ? { emailRedirectTo: redirect } : {}) } })
     if (error && (!error.status || error.status >= 500)) throw new ApiError(503, 'Account service is unavailable')
-    if (error || !data.user) throw new ApiError(401, 'Your session expired. Sign in again')
+    if (error?.status === 429) throw new ApiError(429, 'Too many sign-up attempts. Try again later')
+    if (error?.code === 'user_already_exists' || error?.code === 'email_exists') throw new ApiError(409, 'An account with this email already exists.')
+    if (error?.code === 'weak_password') throw new ApiError(400, 'Password does not meet the minimum length.')
+    if (error?.code === 'signup_disabled' || error?.code === 'email_provider_disabled') throw new ApiError(403, 'Account sign-up is disabled')
+    if (error || !data.user) throw new ApiError(400, 'Account could not be created with those details')
+    if (!data.session) return { confirmationRequired: true }
+    return { confirmationRequired: false, session: { token: data.session.access_token, expiresAt: (data.session.expires_at || 0) * 1000 } }
+  },
+  async requestPasswordReset(email, redirectTo) {
+    const { error } = await configuredClient().auth.resetPasswordForEmail(email, { redirectTo })
+    if (error?.status === 429) throw new ApiError(429, 'Too many password reset attempts. Try again later')
+    if (error && (!error.status || error.status >= 500)) throw new ApiError(503, 'Account service is unavailable')
+    // Other errors (unknown address, etc.) are not revealed.
+  },
+  async setPassword(token, password) {
+    const { url, key } = settings()
+    let response: globalThis.Response
+    try {
+      response = await fetch(url + '/auth/v1/user', { method: 'PUT', headers: { apikey: key, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ password }) })
+    } catch { throw new ApiError(503, 'Account service is unavailable') }
+    if (response.ok) return
+    const detail = await response.json().catch(() => ({})) as { error_code?: string; code?: string }
+    const code = detail.error_code || detail.code
+    if (response.status === 401 || response.status === 403) throw new ApiError(401, 'This link or session has expired. Request a new reset link or sign in again.')
+    if (code === 'reauthentication_needed') throw new ApiError(401, 'Sign out and sign in again before changing your password.')
+    if (code === 'same_password') throw new ApiError(400, 'Choose a password you have not used before.')
+    if (code === 'weak_password' || response.status === 422) throw new ApiError(400, 'Password does not meet the minimum length.')
+    if (response.status === 429) throw new ApiError(429, 'Too many password changes. Try again later')
+    throw new ApiError(503, 'Account service is unavailable')
+  },
+  async me(token) {
+    const client = configuredClient(token)
+    const user = await userFor(client, token)
+    const profile = await client.from('users').select('user_id,display_name,is_active,role:roles!users_role_id_fkey(name)').eq('user_id', user.id).maybeSingle()
+    databaseError(profile.error, 'profile')
+    const raw = profile.data as unknown as { user_id: string; display_name: string; is_active: boolean; role: { name: string } | null } | null
+    const base = { id: user.id, email: user.email || '', displayName: raw?.display_name || '' }
+    if (!raw || raw.user_id !== user.id) return { ...base, role: null, status: 'unprovisioned' } satisfies Me
+    if (raw.is_active !== true) return { ...base, role: null, status: 'inactive' }
+    if (raw.role?.name === 'Pending') return { ...base, role: null, status: 'pending' }
+    if (raw.role?.name === 'Denied') return { ...base, role: null, status: 'denied' }
+    const role = roleFromName(raw.role?.name)
+    return { ...base, role, status: role ? 'active' : 'unprovisioned' }
+  },
+  async updateDisplayName(token, userId, displayName) {
+    const { data, error } = await configuredClient(token).from('users').update({ display_name: displayName }).eq('user_id', userId).select('user_id').maybeSingle()
+    databaseError(error, 'profile')
+    if (!data) throw new ApiError(403, 'You do not have permission to make this change.')
+  },
+  async authenticate(token) {
+    const me = await supabaseGateway.me(token)
+    if (me.status === 'pending') throw new ApiError(403, 'Your account is waiting for an Admin to approve access')
+    if (me.status === 'denied') throw new ApiError(403, 'Your access request was denied. Contact an Admin if this is a mistake')
+    if (me.status !== 'active' || !me.role) throw new ApiError(403, 'Application access is not provisioned')
     storageReady()
-    // Use current application tables, not JWT/user-editable metadata. Even an
-    // Admin must have project membership; there is no global membership bypass.
-    const profile = await client.from('users').select('user_id,is_active,role:roles!users_role_id_fkey(name)').eq('user_id', data.user.id).maybeSingle()
-    databaseError(profile.error)
-    const raw = profile.data as unknown as { user_id: string; is_active: boolean; role: { name: string } | null } | null
-    const role = roleFromName(raw?.role?.name)
-    if (!raw || raw.user_id !== data.user.id || raw.is_active !== true || !role) throw new ApiError(403, 'Application access is not provisioned')
-    const actor: Actor = { id: data.user.id, roles: Object.create(null), labels: Object.create(null), pageCounts: Object.create(null) }
-    const membership = await client.from('project_memberships').select('project_id').eq('user_id', actor.id)
-    databaseError(membership.error)
-    const projects = (membership.data || []).map(item => item.project_id as string)
-    if (!projects.length) return actor
-    if (projects.some(id => !uuidPattern.test(id))) throw new ApiError(502, 'Invalid project membership')
-    const drawings = await client.from('drawings').select('drawing_id,project_id,title').in('project_id', projects)
-    databaseError(drawings.error)
-    const drawingMap = new Map((drawings.data || []).filter(item => projects.includes(item.project_id)).map(item => [item.drawing_id as string, item]))
-    if (!drawingMap.size) return actor
-    const revisions = await client.from('drawing_revisions').select('revision_id,drawing_id,revision_no,page_count').in('drawing_id', [...drawingMap.keys()])
-    databaseError(revisions.error)
-    for (const revision of revisions.data || []) {
-      const drawing = drawingMap.get(revision.drawing_id)
-      if (!drawing || !uuidPattern.test(revision.revision_id) || !Number.isInteger(revision.page_count) || revision.page_count < 1) throw new ApiError(502, 'Invalid drawing revision')
-      const id = String(revision.revision_id).toLowerCase()
-      actor.roles[id] = role
-      actor.labels[id] = String(drawing.title) + ' · Revision ' + revision.revision_no
-      actor.pageCounts[id] = revision.page_count
+    // Current membership rows, not JWT metadata. Admins have no membership bypass.
+    const result = await configuredClient(token).from('project_memberships')
+      .select('project:projects!project_memberships_project_id_fkey(project_id,name,timezone,archived_at)').eq('user_id', me.id)
+    databaseError(result.error, 'membership')
+    const actor: Actor = { id: me.id, email: me.email, displayName: me.displayName, role: me.role, projects: Object.create(null) }
+    for (const row of (result.data || []) as unknown as { project: { project_id: string; name: string; timezone: string; archived_at: string | null } | null }[]) {
+      if (!row.project) continue
+      if (!uuidPattern.test(row.project.project_id)) throw new ApiError(502, 'Invalid project membership')
+      actor.projects[row.project.project_id.toLowerCase()] = { name: row.project.name, timezone: row.project.timezone, archived: Boolean(row.project.archived_at) }
     }
     return actor
   },
-  async list(token, revision, assignee) {
+  async listProjects(token) {
     storageReady()
-    let query = configuredClient(token).from('tickets').select(selection).eq('revision_id', revision)
+    const { data, error } = await configuredClient(token).from('projects').select('project_id,name,timezone,archived_at').order('name')
+    databaseError(error, 'project')
+    return (data || []).map(row => ({ id: row.project_id, name: row.name, timezone: row.timezone, archived: Boolean(row.archived_at) }))
+  },
+  async revision(token, id) {
+    const { data, error } = await configuredClient(token).from('drawing_revisions')
+      .select('revision_id,drawing_id,revision_no,page_count,mime_type,storage_key,size_bytes,created_at,drawing:drawings!drawing_revisions_drawing_id_fkey(project_id)')
+      .eq('revision_id', id).maybeSingle()
+    databaseError(error, 'drawing')
+    if (!data) return null
+    const row = data as unknown as { revision_id: string; drawing_id: string; revision_no: number; page_count: number; mime_type: string; storage_key: string; size_bytes: number; created_at: string; drawing: { project_id: string } | null }
+    if (!row.drawing || !Number.isInteger(row.page_count) || row.page_count < 1) throw new ApiError(502, 'Invalid drawing revision')
+    return { id: row.revision_id, drawingId: row.drawing_id, projectId: row.drawing.project_id, revisionNo: row.revision_no, pageCount: row.page_count,
+      mimeType: row.mime_type, storageKey: row.storage_key, sizeBytes: Number(row.size_bytes), createdAt: row.created_at }
+  },
+  async list(token, revision, assignee) {
+    let query = configuredClient(token).from('tickets').select(ticketSelection).eq('revision_id', revision)
     if (assignee) query = query.eq('assignee_id', assignee)
     const { data, error } = await query.order('created_at').order('ticket_id').limit(501)
     databaseError(error)
@@ -98,56 +122,29 @@ export const supabaseGateway: Gateway = {
     return (data || []).map(rowTicket)
   },
   async find(token, id) {
-    storageReady()
-    const { data, error } = await configuredClient(token).from('tickets').select(selection).eq('ticket_id', id).maybeSingle()
+    const { data, error } = await configuredClient(token).from('tickets').select(ticketSelection).eq('ticket_id', id).maybeSingle()
     databaseError(error)
     return data ? rowTicket(data) : null
   },
   async create(token, input, author) {
-    storageReady()
     const { data, error } = await configuredClient(token).from('tickets')
-      .insert({ ...input, creator_id: author, status: storageTicketStatuses.open }).select(selection).single()
+      .insert({ ...input, creator_id: author, status: storageTicketStatuses.open }).select(ticketSelection).single()
     databaseError(error)
     return rowTicket(data)
   },
   async update(token, ticket, patch) {
-    storageReady()
     const stored = { ...patch, ...(patch.status ? { status: storageTicketStatuses[patch.status] } : {}) }
     const { data, error } = await configuredClient(token).from('tickets').update(stored)
-      .eq('ticket_id', ticket.id).eq('revision_id', ticket.revision_id).eq('status', storageTicketStatuses[ticket.status]).select(selection).maybeSingle()
+      .eq('ticket_id', ticket.id).eq('revision_id', ticket.revision_id).eq('status', storageTicketStatuses[ticket.status]).select(ticketSelection).maybeSingle()
     databaseError(error)
-    if (!data) throw new ApiError(409, 'Ticket changed. Reload drawing tickets before trying again')
+    if (!data) throw new ApiError(409, 'Ticket changed. Reload the ticket before trying again')
     return rowTicket(data)
   },
   async comment(token, ticket, text, author, role) {
-    storageReady()
     const { data, error } = await configuredClient(token).from('comments')
       .insert({ ticket_id: ticket.id, body: text, author_id: author })
       .select('comment_id,body,author_id,created_at,author:users!comments_author_id_fkey(display_name)').single()
-    databaseError(error)
-    return rowComment(data as unknown as RawComment, role)
-  },
-  async listMembers(token, revision) {
-    storageReady(); const client = configuredClient(token)
-    const found = await client.from('drawing_revisions').select('drawing:drawings!drawing_revisions_drawing_id_fkey(project_id)').eq('revision_id', revision).single()
-    databaseError(found.error)
-    const project = (found.data as unknown as { drawing?: { project_id?: string } })?.drawing?.project_id
-    if (!project || !uuidPattern.test(project)) throw new ApiError(404, 'Drawing is not available')
-    const result = await client.from('project_memberships').select('user:users!project_memberships_user_id_fkey(user_id,display_name,role:roles!users_role_id_fkey(name))').eq('project_id', project)
-    databaseError(result.error)
-    return (result.data || []).map(row => {
-      const user = (row as unknown as { user: { user_id: string; display_name: string; role?: { name?: string } } }).user
-      return { id: user.user_id, label: user.display_name || 'Project member', role: user.role?.name || 'Member' }
-    })
-  },
-  async removeMember(token, revision, user) {
-    storageReady(); const client = configuredClient(token)
-    const found = await client.from('drawing_revisions').select('drawing:drawings!drawing_revisions_drawing_id_fkey(project_id)').eq('revision_id', revision).single()
-    databaseError(found.error)
-    const project = (found.data as unknown as { drawing?: { project_id?: string } })?.drawing?.project_id
-    if (!project || !uuidPattern.test(project)) throw new ApiError(404, 'Drawing is not available')
-    const result = await client.from('project_memberships').delete().eq('project_id', project).eq('user_id', user).select('user_id').maybeSingle()
-    databaseError(result.error)
-    if (!result.data) throw new ApiError(404, 'Plan member is no longer available')
+    databaseError(error, 'comment')
+    return rowComment(data as unknown as RawComment, role as Role)
   },
 }
