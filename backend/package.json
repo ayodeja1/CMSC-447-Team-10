@@ -10,7 +10,8 @@
     "test": "tsx --test src/*.test.ts",
     "check:live-denials": "node scripts/check-live-access.mjs",
     "check:live-roles": "node test/live-role-check.mjs",
-    "seed:drawings": "node scripts/upload-seed-drawings.mjs"
+    "seed:drawings": "node scripts/upload-seed-drawings.mjs",
+    "cleanup:reports": "node scripts/cleanup-reports.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.118.0",

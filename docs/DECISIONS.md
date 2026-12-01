@@ -219,3 +219,36 @@ repository docs. Newest phase last.
 - Notifications and status history in the seed come from the same triggers the
   app uses; re-running after testers change a ticket's status or assignee adds
   notifications for those changes, by design.
+
+## Go-live tasks (pre-live audit and SCRUM-104 to SCRUM-107)
+
+- **Audit commit key.** The pre-live audit has no Jira ticket of its own; it is
+  committed under SCRUM-104 (deployment), the ticket it unblocks.
+- **One origin.** `CLIENT_ORIGIN` is normalized to a bare origin. Sign-up
+  confirmation and reset links are always built from it rather than from the raw
+  environment variable.
+- **SCRUM-57 is re-runnable** (drop-if-exists and recreate), because whether it
+  already ran on the shared project is unknown. Other migrations keep their
+  refuse-if-present preflights.
+- **Ticket description is optional (UIDD DV-08).** The SDD schema had required
+  it, which Phase 2 followed. The final decision follows the UI document:
+  migration `20261129_p9` drops the non-blank check, stores "no description"
+  as `''`, and refuses untrimmed values. The API accepts a blank or missing
+  description; the form labels it "(optional)"; the ticket page shows
+  "No description." The rollback fills blanks with "No description".
+- **Report retention** uses the Storage API, not SQL. On current Supabase
+  projects, deleting `storage.objects` rows in SQL is blocked or leaves the file
+  behind, so a pure pg_cron job is not reliable without a service key, which the
+  repository rules forbid. Migration `20261130_p10` adds the Admin-only
+  `expired_reports()` function and lets Admins delete only expired reports.
+  `npm run cleanup:reports` (Admin sign-in, publishable key) removes them, and
+  `.github/workflows/report-retention.yml` runs it daily once secrets are set.
+  The retention period can be lengthened but never set below 30 days.
+- **Commit key for the known-gap fixes.** These have no Jira ticket of their own;
+  the commit names the requirement IDs (DV-08, SDD 3.2) instead.
+- **Deployment (SCRUM-104): one Render service.** Express serves `frontend/dist`
+  (when `STATIC_DIR` is set) next to `/api`, so the app has one origin with no
+  CORS, and the `SameSite=Strict` cookie and the Origin check still work. This
+  was chosen over Vercel plus Render because a Vercel rewrite proxies every
+  upload, and the app accepts 50 MB drawings and 100 MB videos.
+  `frontend/vercel.json` remains as an option, documented with its caveat.

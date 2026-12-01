@@ -29,6 +29,10 @@ notifications. Finally upload the seed drawings (`npm --prefix backend run seed:
 
 ## Manual test checklist
 
+> The full numbered script with expected results, pass/fail boxes, the
+> two-device test and the class demo is `docs/E2E-TEST-SCRIPT.md`. The list
+> below is the short version.
+
 Sign out between roles. "Harbor House" is the seeded project.
 
 ### Pending

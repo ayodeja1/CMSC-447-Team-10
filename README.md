@@ -1,232 +1,125 @@
 # SiteSync — CMSC 447 Team 10
 
-## Project
+Punch list documentation and field tracking for architectural and engineering
+projects. Every punch item is a pin on a specific sheet of a specific drawing
+revision. It has an owner, a due date, photos, comments and a status history,
+so the people who fix an item and the people who verify it work from the same
+record.
 
-Modern punch list documentation and field tracking for architectural and engineering projects.
+Zakari James, Rukvith Challa, Ayodeji Adesina · CMSC 447 Section 6 · Team 10
 
-Zakari James, Rukvith Challa, Ayodeji Adesina · Section 6 Team 10
+> **Screenshots.** Replace each placeholder with a PNG in `docs/screenshots/`.
+>
+> | Workspace (pins, markups, layers) | My Tasks (Contractor) | All tickets + report export |
+> |---|---|---|
+> | `![Workspace](docs/screenshots/workspace.png)` | `![My Tasks](docs/screenshots/my-tasks.png)` | `![All tickets](docs/screenshots/tickets.png)` |
+> | **Sheets by discipline** | **Admin (approvals, audit)** | **Ticket with media + history** |
+> | `![Sheets](docs/screenshots/sheets.png)` | `![Admin](docs/screenshots/admin.png)` | `![Ticket](docs/screenshots/ticket.png)` |
 
-## Project Overview
+## Features
 
-A web application for documenting and tracking punch list items on
-architectural and engineering construction projects. A punch list is the
-running record of work that is incomplete, incorrect, or needs correction
-before a project can be closed out.
+| Area | What it does |
+|---|---|
+| **Accounts** | Sign-up with email confirmation; new accounts wait as **Pending** until an Admin approves them (or sets them to **Denied**). Sign-in, forgot/reset password and Settings (display name, password, light/dark theme) |
+| **Roles** | **Admin**, **Project Manager**, **Contractor**. Project content needs project membership for every role, including Admin |
+| **Admin** | Approve/deny users, change roles, deactivate/reactivate; create, archive and restore projects; add/remove members; read-only security audit log written by database triggers |
+| **Sheets and drawings** | Sheets grouped by discipline (A-101, S-101 …); PDF/PNG/JPEG revisions up to 50 MB in a private bucket; revision selector where older revisions are read-only |
+| **Workspace** | Zoom and pan the viewer; ticket pins that stay anchored at any zoom; saved freehand markups per revision and page, with named layers, visibility toggles and undo/redo |
+| **Tickets** | Open → In Progress → Review → Complete. PMs and Admins create, assign (to project Contractors only) and set due dates. Overdue is calculated in the project's time zone. Comments, status history, and photos (10 MB) and videos (100 MB) with server-made thumbnails |
+| **Lists** | **All tickets** (filter by status, contractor, sheet or overdue; inline edits) for managers; **My Tasks** for Contractors |
+| **Reports** | Filtered PDF punch list, stored for 30 days (daily retention job) and downloaded |
+| **Documents** | Project documents (PDF, images, Word, Excel, CSV, text, up to 50 MB) |
+| **Notifications** | Assignment, status changes, new comments and account approval; unread badge in the sidebar |
+| **Security** | Row Level Security on every table and bucket; an HttpOnly session cookie (the browser never holds Supabase tokens); same-origin checks; rate limits; uploads checked by type, size and file signature |
 
-The intended system organizes that record around project drawings and
-documents, so that an item is tied to a specific location on a specific sheet
-rather than living in a separate spreadsheet.
+RFIs, field reports and submittals are future scope.
 
-Planned functional areas:
+## Tech stack
 
-- Project selection and navigation
-- Sheets with revision history
-- Tasks and punch list items
-- RFIs (Requests for Information)
-- Field Reports
-- Documents and Photos
-- Submittals
-- Team management and Settings
-- Document viewing with markup, zoom, filtering, download, and export
+| Layer | Technology |
+|---|---|
+| Frontend | React 19, React Router 6, Vite 6, react-pdf, lucide-react |
+| Backend | Node 22, Express 4, TypeScript (run with tsx), supabase-js, PDFKit (reports), pdf-lib (page counts), sharp (thumbnails) |
+| Database | Supabase Postgres with RLS, Supabase Auth and Supabase Storage |
+| Tests | Node's built-in test runner; PGlite for database/RLS tests; a mock Supabase HTTP server for gateway tests |
+| CI / deploy | GitHub Actions (`.github/workflows/ci.yml`); Render free web service (`render.yaml`) |
 
-RFIs, field reports and submittals remain future scope. Everything else below
-works on branch `feature/full-app`.
+## Run it locally
 
-## What works now
+Full steps are in [docs/SETUP.md](docs/SETUP.md). In short:
 
-- Accounts: sign-in, sign-up with Admin approval (Pending page), password reset, profile settings.
-- Admin (S9): approve/deny users, change roles, create/archive projects, manage members, security audit log.
-- Projects and sheets grouped by discipline; drawing revisions stored in Supabase Storage.
-- Drawing workspace: PDF/image viewer with zoom and pan, ticket pins, saved markup layers, revision selector.
-- Tickets: Open → In Progress → Review → Complete, assignment and due dates, overdue flags, comments, status history, photo/video gallery.
-- All tickets (filters), My Tasks, PDF punch list export, project documents, in-app notifications, Help.
+```bash
+git clone <repository-url> && cd CMSC-447-Team-10
+cp backend/.env.example backend/.env   # SUPABASE_URL + publishable key only
+npm ci --prefix database && npm ci --prefix backend && npm ci --prefix frontend
+# Apply database/migrations/*.sql in order in the Supabase SQL Editor (see SETUP)
+npm --prefix backend run dev      # API on http://127.0.0.1:3001
+npm --prefix frontend run dev     # app on http://127.0.0.1:5173 (proxies /api)
+```
 
-Every permission is enforced by the API and by Row Level Security. Start with
-[docs/SETUP.md](docs/SETUP.md); the per-role checklist is in
-[docs/test-accounts.md](docs/test-accounts.md), design choices in
-[docs/DECISIONS.md](docs/DECISIONS.md), and status in
-[docs/COMPLETION-REPORT.md](docs/COMPLETION-REPORT.md).
+Seed the demo project **Harbor House** with `database/seed/test-project.sql`
+and `npm --prefix backend run seed:drawings`.
 
-## Problem / Purpose
+**Tests and builds** (also run in CI on every push):
 
-This repository contains the source code and project files for our CMSC 447
-semester project.
+```bash
+for p in database backend frontend; do (cd $p && npm test && npm run build); done
+```
 
-Punch list tracking on construction projects is commonly handled with
-spreadsheets, email threads, and printed drawings marked up by hand. That
-approach separates an issue from the drawing it refers to, makes the current
-status of an item hard to determine, and makes it easy for corrections to be
-missed during closeout.
+Never commit credentials, and never use a Supabase service-role or `sb_secret_`
+key; the backend refuses them.
 
-The purpose of this project is to keep punch list documentation, the drawings
-it refers to, and its current status in one place, so that the people
-responsible for correcting an item and the people responsible for verifying it
-are working from the same record.
+## Deploy
+
+One Render web service serves the built React app and the API from one origin.
+That keeps the `SameSite=Strict` session cookie working with no CORS setup.
+Click-by-click steps, environment variables, Supabase redirect URLs and
+verification are in [docs/DEPLOY.md](docs/DEPLOY.md).
+
+## Documentation
+
+| Document | Purpose |
+|---|---|
+| [docs/SETUP.md](docs/SETUP.md) | Local setup, migrations, seed |
+| [docs/DEPLOY.md](docs/DEPLOY.md) | Production deployment (SCRUM-104) |
+| [docs/E2E-TEST-SCRIPT.md](docs/E2E-TEST-SCRIPT.md) | Per-role manual test script, two-device test, 5-minute demo |
+| [docs/test-accounts.md](docs/test-accounts.md) | Test accounts and short checklist |
+| [docs/RLS-REVIEW.md](docs/RLS-REVIEW.md) | Permission matrix vs. business rules (SCRUM-105) |
+| [docs/PRE-LIVE-AUDIT.md](docs/PRE-LIVE-AUDIT.md) | Go-live audit findings and fixes |
+| [docs/JIRA-EVIDENCE.md](docs/JIRA-EVIDENCE.md) | Test evidence per Jira ticket |
+| [docs/SRS-SDD-UPDATES.md](docs/SRS-SDD-UPDATES.md) | Changes needed in the final SRS/SDD |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | Implementation decisions |
+| [docs/COMPLETION-REPORT.md](docs/COMPLETION-REPORT.md) | Status and remaining work |
+| [docs/TODO-FOR-HUMAN.md](docs/TODO-FOR-HUMAN.md) | Steps that need dashboard access |
 
 ## Team
 
-Team 10 - CMSC 447 Software Engineering I
+Team 10, CMSC 447 Software Engineering I
 
-| Member | GitHub | Sprint 1 area |
+| Member | GitHub | Areas |
 | --- | --- | --- |
+| Zakari James | _add handle_ | _add areas_ |
 | Rukvith Reddy Challa | `rukvith21` | Repository structure, frontend |
-| TBD | `ayodeja1` | TBD |
-| TBD | TBD | TBD |
+| Ayodeji Adesina | `ayodeja1` | _add areas_ |
 
-## Repository Structure
+## Repository structure
 
 ```
 CMSC-447-Team-10/
-├── .github/              Pull request and issue templates
-├── frontend/             React + Vite app (React Router)
-├── backend/              Express + TypeScript API (Supabase gateway)
-├── database/             Migrations, rollbacks, seed and RLS tests
-├── shared/               Ticket policy shared by frontend and backend
-├── tests/                Automated tests (reserved)
-├── docs/                 Project documentation and deliverables
-│   ├── sprint-reports/
-│   ├── srs/
-│   ├── diagrams/
-│   ├── architecture/
-│   └── ui-design/
-├── .gitignore
+├── .github/        CI and retention workflows, PR and issue templates
+├── frontend/       React + Vite app
+├── backend/        Express + TypeScript API (Supabase gateway), scripts
+├── database/       Migrations + rollbacks, seed, PGlite RLS tests
+├── shared/         Ticket policy shared by frontend and backend
+├── docs/           Documentation (see table above)
+├── render.yaml     Render blueprint
 ├── CONTRIBUTING.md
 └── README.md
 ```
 
-Directories marked reserved contain a README explaining their intended scope.
-The initial client application is implemented in `frontend/`.
+## Git workflow
 
-## Frontend
-
-**Initial team choice: React + Vite.**
-
-Frontend code lives in [frontend/](frontend/). The first drawing-viewer
-implementation uses React + Vite; the stack can be revisited by the team as
-the project architecture takes shape. See [frontend/README.md](frontend/README.md)
-for setup and current scope.
-
-## Backend
-
-**Review integration: Express + TypeScript + Supabase from the published
-SCRUM-54 scaffold, extended on the SCRUM-53 draft branch. Live schema and
-permission setup remain pending review.**
-
-Backend code lives in [backend/](backend/). See
-[backend/README.md](backend/README.md).
-
-## Database
-
-The team uses Supabase PostgreSQL. The deployed SCRUM-14 permission migration
-and local database tests are in [database/](database/). See
-[database/README.md](database/README.md) for scope, deployment and rollback.
-The migration was applied to the shared project on 2026-10-27. Real signed-in
-Contractor verification passed; Project Manager/Admin, revocation and
-archived-project session checks remain pending.
-
-## Documentation
-
-Project documentation lives in [docs/](docs/), organized into sprint reports,
-requirements, diagrams, architecture notes, and UI design. See
-[docs/README.md](docs/README.md) for what belongs where.
-
-Documents are added as they are produced during the semester.
-
-## Testing
-
-The frontend has a production build check and a manual drawing-viewer
-verification checklist in [frontend/README.md](frontend/README.md). The frontend
-uses Node's built-in test runner and the backend uses it through tsx; run the
-commands in the respective READMEs. See
-[tests/README.md](tests/README.md).
-
-## Setup Instructions
-
-### Getting the repository
-
-```bash
-git clone https://github.com/ayodeja1/CMSC-447-Team-10.git
-cd CMSC-447-Team-10
-```
-
-### Running the application
-
-Full steps (environment, migrations in order, seed, run, tests) are in
-[docs/SETUP.md](docs/SETUP.md). The backend runs with `npm --prefix backend run dev`
-and the frontend with `npm --prefix frontend run dev`.
-
-### Environment configuration
-
-Configuration lives in `backend/.env`, which is git-ignored; variable names are
-in `backend/.env.example`. Only the Supabase **publishable** key is used. Never
-commit credentials, and never use a service-role or secret key.
-
-## Git Workflow
-
-```
-main
-  |
-  v
-individual feature branches
-  |
-  v
-commits
-  |
-  v
-pull request
-  |
-  v
-team review
-  |
-  v
-merge
-```
-
-- Use separate branches for development
-- Do not push directly to main
-- Open a pull request when a feature is ready
-- Review and test changes before merging
-
-Developers should not normally work directly on `main`. Treat `main` as the
-branch that should always be in a working state.
-
-Branch naming follows `yourname/scope-short-description`, for example:
-
-```
-rukvith/sprint1-frontend
-teammate-name/sprint1-feature-name
-```
-
-Full details, including commit message conventions and review expectations, are
-in [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## Sprint Status
-
-### Sprint 1 - in progress
-
-| Item | Status |
-| --- | --- |
-| Repository structure | Complete |
-| `.gitignore` | Complete |
-| Team Git workflow documentation | Complete |
-| Project-wide README | Complete |
-| Frontend framework selection | React + Vite for initial implementation |
-| Drawing viewer | Initial PDF/image viewer implemented in `frontend/` |
-| Backend framework selection | Pending team decision |
-| Database | Supabase PostgreSQL; SCRUM-14 migration deployed; Contractor JWT verified |
-
-### Open team decisions
-
-The following affect everyone and need to be agreed on as a team:
-
-1. Backend framework and language
-2. Deployment platform
-3. Authentication approach
-
-Record decisions in this README once they are made.
-
-### Repository administration
-
-Branch protection on `main` has not been configured. Enabling "Require a pull
-request before merging" in the repository settings requires admin access and
-must be done by the repository owner.
+Work on feature branches (`yourname/scope-short-description`), open a pull
+request, have it reviewed with CI passing, then merge. Do not push directly to
+`main`; it should always deploy cleanly. Details are in
+[CONTRIBUTING.md](CONTRIBUTING.md).

@@ -89,13 +89,14 @@ test('sign-up sends only the display name as metadata and reports email confirma
   const mock = await mockSupabase(call => { assert.equal(call.path, '/auth/v1/signup'); return reply })
   try {
     reply = { status: 200, body: user }
-    assert.deepEqual(await supabaseGateway.signUp('new@example.test', 'long-enough-pw', 'Pat Lee'), { confirmationRequired: true })
+    assert.deepEqual(await supabaseGateway.signUp('new@example.test', 'long-enough-pw', 'Pat Lee', 'https://app.example/signin'), { confirmationRequired: true })
     assert.deepEqual((mock.calls[0].body as { data: unknown }).data, { display_name: 'Pat Lee' })
+    assert.equal(mock.calls[0].query.get('redirect_to'), 'https://app.example/signin')
     reply = { status: 200, body: { access_token: 'session-token', token_type: 'bearer', expires_in: 3600, expires_at: 9999999999, refresh_token: 'r', user } }
-    assert.deepEqual(await supabaseGateway.signUp('new@example.test', 'long-enough-pw', 'Pat Lee'), { confirmationRequired: false, session: { token: 'session-token', expiresAt: 9999999999000 } })
+    assert.deepEqual(await supabaseGateway.signUp('new@example.test', 'long-enough-pw', 'Pat Lee', 'https://app.example/signin'), { confirmationRequired: false, session: { token: 'session-token', expiresAt: 9999999999000 } })
     for (const [status, code, expected] of [[422, 'user_already_exists', 409], [422, 'weak_password', 400], [422, 'signup_disabled', 403], [429, 'over_request_rate_limit', 429], [500, 'unexpected_failure', 503]] as const) {
       reply = { status, body: { code, error_code: code, msg: 'private auth detail' } }
-      await assert.rejects(supabaseGateway.signUp('new@example.test', 'long-enough-pw', 'Pat Lee'), error => error instanceof ApiError && error.status === expected && !error.message.includes('private'))
+      await assert.rejects(supabaseGateway.signUp('new@example.test', 'long-enough-pw', 'Pat Lee', 'https://app.example/signin'), error => error instanceof ApiError && error.status === expected && !error.message.includes('private'))
     }
   } finally { await mock.close() }
 })

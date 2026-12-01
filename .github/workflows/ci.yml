@@ -1,0 +1,50 @@
+name: CI
+on:
+  push:
+    branches: [main, feature/**]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test-and-build:
+    name: ${{ matrix.package }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [database, backend, frontend]
+    defaults:
+      run:
+        working-directory: ${{ matrix.package }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ${{ matrix.package }}/package-lock.json
+      - run: npm ci --include=dev
+      - run: npm test
+      - run: npm run build
+  production-bundle:
+    # Builds exactly what render.yaml deploys and boots it with the SPA served.
+    runs-on: ubuntu-latest
+    needs: test-and-build
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --include=dev --prefix frontend && npm run build --prefix frontend && npm ci --include=dev --prefix backend
+      - name: Boot and check /health and the SPA shell
+        env:
+          NODE_ENV: production
+          HOST: 127.0.0.1
+          PORT: "3001"
+          STATIC_DIR: ../frontend/dist
+          CLIENT_ORIGIN: http://127.0.0.1:3001
+        run: |
+          npm start --prefix backend &
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:3001/health && break; sleep 1; done
+          curl -fs http://127.0.0.1:3001/health | grep -q '"status":"ok"'
+          curl -fs -H 'Accept: text/html' http://127.0.0.1:3001/projects | grep -qi '<div id="root"'

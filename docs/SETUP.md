@@ -53,7 +53,7 @@ checks; if a check fails nothing changes. Skip any that are already applied
 | # | File | Adds |
 |---|---|---|
 | 1 | `database/migrations/20261026_scrum14_ticket_permissions.sql` | Base RLS for projects, drawings, tickets, comments |
-| 2 | `database/migrations/20261027_scrum57_plan_member_removal.sql` | Admin member removal |
+| 2 | `database/migrations/20261027_scrum57_plan_member_removal.sql` | Admin member removal (safe to re-run until #10 is applied) |
 | 3 | `database/migrations/20261120_scrum63_signup_profiles.sql` | Sign-up trigger, Pending/Denied roles |
 | 4 | `database/migrations/20261122_p2_profile_self_update.sql` | Users rename themselves |
 | 5 | `database/migrations/20261123_p3_admin.sql` | Admin: roles, projects, members, `security_audit` |
@@ -61,6 +61,9 @@ checks; if a check fails nothing changes. Skip any that are already applied
 | 7 | `database/migrations/20261125_p5_markups.sql` | `markups` table |
 | 8 | `database/migrations/20261126_p6_tickets.sql` | Assignment/due dates, `ticket_activity`, `media` + bucket |
 | 9 | `database/migrations/20261127_p7_documents_notifications.sql` | `documents`, `notifications`, `documents`/`reports` buckets |
+| 10 | `database/migrations/20261128_p8_rls_review.sql` | SCRUM-105 RLS fixes (membership reads, document file deletion) |
+| 11 | `database/migrations/20261129_p9_ticket_description_optional.sql` | Ticket description optional (DV-08) |
+| 12 | `database/migrations/20261130_p10_report_retention.sql` | Admin-only `expired_reports()` + expired-report deletion (30-day retention) |
 
 Every migration from #4 on has a matching `.rollback.sql` file. Roll back in
 reverse order. Rollbacks keep stored files and do not delete projects, tickets

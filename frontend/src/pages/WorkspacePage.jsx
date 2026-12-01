@@ -262,7 +262,7 @@ function Workspace({ me, project, sheet, revision, revisions, latest, onRevision
     {selected && <aside className="ticket-details" aria-label="Selected ticket">
       <div className="ticket-details-heading"><strong>Ticket {selected.number} · Page {selected.page}</strong>
         <button className="button secondary" onClick={() => setSelectedId(null)}>Close ticket details</button></div>
-      <h2>{selected.title}</h2><p>{selected.description}</p>
+      <h2>{selected.title}</h2>{selected.description && <p>{selected.description}</p>}
       <p className="badge-row"><StatusBadge status={selected.status} />{isOverdue({ status: selected.status, due_date: selected.dueDate }, project?.timezone) && <OverdueBadge />}
         <span className="muted">{selected.assigneeLabel ? 'Assigned to ' + selected.assigneeLabel : 'Unassigned'}{selected.dueDate ? ' · due ' + selected.dueDate : ''}</span></p>
       <Link className="button primary inline-button" to={`/projects/${project?.id || sheet.projectId}/tickets/${selected.id}`}>Open ticket details</Link>

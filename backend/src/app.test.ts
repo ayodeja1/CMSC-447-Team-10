@@ -50,7 +50,7 @@ test('forged roles/authors, immutable IDs, invalid fields and limits are refused
   const f = await harness()
   try {
     const url = '/api/tickets/' + ids.ticket
-    for (const data of [{ role: 'admin' }, { creator_id: ids.admin }, { revision_id: ids.otherRevision }, { x_norm: 0.8 }, {}, { title: ' ' }, { title: null }, { description: '' }, { title: 'x'.repeat(121) }, { description: 'x'.repeat(4001) }]) {
+    for (const data of [{ role: 'admin' }, { creator_id: ids.admin }, { revision_id: ids.otherRevision }, { x_norm: 0.8 }, {}, { title: ' ' }, { title: null }, { description: 5 }, { title: 'x'.repeat(121) }, { description: 'x'.repeat(4001) }]) {
       assert.equal((await f.request(url, 'admin', 'PATCH', data)).response.status, 400, JSON.stringify(data))
     }
     for (const data of [{ text: 'Hi', author_id: 'forged' }, { text: ' ' }, { text: 'x'.repeat(2001) }]) assert.equal((await f.request(url + '/comments', 'contractor', 'POST', data)).response.status, 400)
@@ -65,9 +65,15 @@ test('creation follows title/description limits, revision page count and archive
     const input = { revision_id: ids.revision, page_no: 2, x_norm: 0, y_norm: 1, title: 'x'.repeat(120), description: 'x'.repeat(4000) }
     const result = await f.request('/api/tickets', 'manager', 'POST', input)
     assert.equal(result.response.status, 201); assert.equal(result.json.ticket.creator_id, ids.manager)
-    for (const extra of [{ page_no: 0 }, { page_no: 3 }, { x_norm: 1.1 }, { title: null }, { title: 'x'.repeat(121) }, { description: '' }, { role: 'admin' }]) {
+    for (const extra of [{ page_no: 0 }, { page_no: 3 }, { x_norm: 1.1 }, { title: null }, { title: 'x'.repeat(121) }, { description: null }, { role: 'admin' }]) {
       assert.equal((await f.request('/api/tickets', 'manager', 'POST', { ...input, ...extra })).response.status, 400)
     }
+    // DV-08: the description is optional, whether blank or left out.
+    const blank = await f.request('/api/tickets', 'manager', 'POST', { ...input, description: '   ' })
+    assert.equal(blank.response.status, 201); assert.equal(blank.json.ticket.description, '')
+    const { description: _omitted, ...withoutDescription } = input
+    assert.equal((await f.request('/api/tickets', 'manager', 'POST', withoutDescription)).response.status, 201)
+    assert.equal((await f.request('/api/tickets/' + blank.json.ticket.id, 'manager', 'PATCH', { description: '' })).response.status, 200)
     assert.equal((await f.request('/api/tickets', 'manager', 'POST', { ...input, revision_id: ids.archivedRevision, page_no: 1 })).response.status, 409)
     assert.equal((await f.request('/api/tickets', 'outsider', 'POST', input)).response.status, 404)
   } finally { await f.close() }

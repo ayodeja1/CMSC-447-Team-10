@@ -46,7 +46,7 @@ export default function TicketDialog({ page, onCreate, onCancel, ticket, project
       <Field id="ticket-title" label="Ticket title" error={errors.title}>
         <input {...fieldProps('ticket-title', errors.title)} disabled={saving} autoFocus maxLength={limits.title} value={form.title} onChange={event => update('title', event.target.value)} />
       </Field>
-      <Field id="ticket-description" label="Description" error={errors.description}>
+      <Field id="ticket-description" label="Description (optional)" error={errors.description}>
         <textarea {...fieldProps('ticket-description', errors.description)} disabled={saving} rows={4} maxLength={limits.description} value={form.description} onChange={event => update('description', event.target.value)} />
       </Field>
       {showAssignment && <div className="dialog-row">

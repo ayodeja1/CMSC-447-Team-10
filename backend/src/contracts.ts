@@ -48,7 +48,7 @@ export type TicketPatch = Partial<Pick<Ticket, 'title' | 'description' | 'status
 export interface Gateway {
   signIn(email: string, password: string): Promise<{ token: string; expiresAt: number }>
   // Creates an Auth identity; a database trigger adds the Pending profile.
-  signUp(email: string, password: string, displayName: string): Promise<{ confirmationRequired: boolean; session?: { token: string; expiresAt: number } }>
+  signUp(email: string, password: string, displayName: string, redirectTo: string): Promise<{ confirmationRequired: boolean; session?: { token: string; expiresAt: number } }>
   requestPasswordReset(email: string, redirectTo: string): Promise<void>
   // Sets a new password for the user that owns `token` (reset link or session).
   setPassword(token: string, password: string): Promise<void>
@@ -121,7 +121,7 @@ export function signUpProblem(displayName: unknown, email: unknown, password: un
 }
 export function detailsValid(title: unknown, description: unknown): boolean {
   return typeof title === 'string' && title.trim().length > 0 && title.trim().length <= limits.title &&
-    typeof description === 'string' && description.trim().length > 0 && description.trim().length <= limits.description
+    typeof description === 'string' && description.trim().length <= limits.description // DV-08: optional
 }
 export function timezoneValid(value: unknown): value is string {
   if (typeof value !== 'string' || !value || value.length > 64) return false

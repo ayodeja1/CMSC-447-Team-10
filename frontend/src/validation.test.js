@@ -19,6 +19,9 @@ test('new passwords follow DV-16/DV-17', () => {
 
 test('ticket fields follow DV-07/DV-08/DV-10', () => {
   assert.deepEqual(ticketErrors({ title: 'Door', description: 'Hinge', dueDate: '2026-11-30' }), {})
+  // DV-08: the description is optional.
+  assert.deepEqual(ticketErrors({ title: 'Door', description: '' }), {})
+  assert.deepEqual(ticketErrors({ title: 'Door' }), {})
   assert.equal(ticketErrors({ title: ' ', description: 'x' }).title, messages.title)
   assert.equal(ticketErrors({ title: 'x'.repeat(121), description: 'x' }).title, messages.titleLength)
   assert.equal(ticketErrors({ title: 'x', description: 'x'.repeat(4001) }).description, messages.descriptionLength)

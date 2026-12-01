@@ -7,8 +7,7 @@ export const messages = {
   drawingSize: 'Drawings must be 50 MB or smaller; the current drawing stays open.',
   title: 'Enter a ticket title.', // DV-07
   titleLength: 'Ticket title must be 120 characters or fewer.',
-  description: 'Enter a ticket description.',
-  descriptionLength: 'Description must be 4,000 characters or fewer.', // DV-08
+  descriptionLength: 'Description must be 4,000 characters or fewer.', // DV-08 (optional field)
   dueDate: 'Enter a valid date.', // DV-10
   permission: 'You do not have permission to make this change.', // DV-11
   comment: 'Enter a comment before posting.', // DV-13
@@ -68,8 +67,7 @@ export function ticketErrors({ title, description, dueDate } = {}) {
   const errors = {}
   if (!text(title)) errors.title = messages.title
   else if (text(title).length > limits.title) errors.title = messages.titleLength
-  if (!text(description)) errors.description = messages.description
-  else if (text(description).length > limits.description) errors.description = messages.descriptionLength
+  if (text(description).length > limits.description) errors.description = messages.descriptionLength
   if (dueDate && !validDate(dueDate)) errors.dueDate = messages.dueDate
   return errors
 }

@@ -49,6 +49,7 @@ export class FakeStore {
   tickets = new Map<string, Ticket>()
   passwords: { token: string; password: string }[] = []
   resetEmails: string[] = []
+  redirects: string[] = []
   audit: AuditEntry[] = []
   failNextRevision = false
   markups: Markup[] = []
@@ -189,13 +190,14 @@ export function fakeGateway(store: FakeStore): Gateway {
       if (!entry) throw new ApiError(401, 'Incorrect email or password.')
       return { token: entry[0], expiresAt: Date.now() + 60000 }
     },
-    async signUp(email, password, displayName) {
+    async signUp(email, password, displayName, redirectTo) {
+      store.redirects.push(redirectTo)
       if ([...store.users.values()].some(user => user.email === email)) throw new ApiError(409, 'An account with this email already exists.')
       const token = 'new-' + store.users.size
       store.users.set(token, { id: '60000000-0000-4000-8000-' + String(store.users.size).padStart(12, '0'), email, displayName, role: null, status: 'pending', password })
       return email.startsWith('confirm') ? { confirmationRequired: true } : { confirmationRequired: false, session: { token, expiresAt: Date.now() + 60000 } }
     },
-    async requestPasswordReset(email) { store.resetEmails.push(email) },
+    async requestPasswordReset(email, redirectTo) { store.resetEmails.push(email); store.redirects.push(redirectTo) },
     async setPassword(token, password) {
       if (token.startsWith('expired')) throw new ApiError(401, 'This link or session has expired. Request a new reset link or sign in again.')
       store.passwords.push({ token, password })

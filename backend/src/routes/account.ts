@@ -22,7 +22,7 @@ export function accountRoutes(router: Router, http: Http) {
     if (Object.keys(input).some(key => !['displayName', 'email', 'password'].includes(key))) throw new ApiError(400, 'Unexpected sign-up fields')
     const problem = signUpProblem(input.displayName, input.email, input.password)
     if (problem) throw new ApiError(400, problem)
-    const created = await gateway.signUp(String(input.email).trim().toLowerCase(), String(input.password), String(input.displayName).trim())
+    const created = await gateway.signUp(String(input.email).trim().toLowerCase(), String(input.password), String(input.displayName).trim(), http.origin + '/signin')
     // The session only lets the Pending page check approval; it grants no project access.
     if (created.session) startSession(res, req.header('cookie'), created.session.token, created.session.expiresAt)
     res.status(201).json({ created: true, confirmationRequired: created.confirmationRequired, signedIn: Boolean(created.session) })
@@ -82,7 +82,7 @@ export function accountRoutes(router: Router, http: Http) {
     const input = body(req)
     only(input, ['email'])
     if (!emailValid(input.email)) throw new ApiError(400, 'Enter a valid email address.')
-    await gateway.requestPasswordReset(input.email.trim().toLowerCase(), http.origin.replace(/\/$/, '') + '/reset-password')
+    await gateway.requestPasswordReset(input.email.trim().toLowerCase(), http.origin + '/reset-password')
     res.json({ sent: true })
   }))
 

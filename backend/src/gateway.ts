@@ -19,21 +19,25 @@ export const supabaseGateway: Gateway = {
   async signIn(email, password) {
     const { data, error } = await configuredClient().auth.signInWithPassword({ email, password })
     if (error?.status === 429) throw new ApiError(429, 'Too many sign-in attempts. Try again later')
+    // SCRUM-65: Supabase refuses unconfirmed accounts with this code (correct password).
+    if (error?.code === 'email_not_confirmed') throw new ApiError(403, 'Confirm your email address first. Open the link we emailed you, then sign in.')
     authError(error, new ApiError(401, 'Incorrect email or password.'))
     if (!data.session) throw new ApiError(401, 'Incorrect email or password.')
     return { token: data.session.access_token, expiresAt: (data.session.expires_at || 0) * 1000 }
   },
-  async signUp(email, password, displayName) {
-    // Confirmation links return to the sign-up page flow (sign in, then /pending).
-    const redirect = process.env.CLIENT_ORIGIN ? process.env.CLIENT_ORIGIN.replace(/\/$/, '') + '/signin' : undefined
+  async signUp(email, password, displayName, redirectTo) {
+    // Confirmation links return to /signin on the app's own origin (then /pending).
     const { data, error } = await configuredClient().auth.signUp({ email, password,
-      options: { data: { display_name: displayName }, ...(redirect ? { emailRedirectTo: redirect } : {}) } })
+      options: { data: { display_name: displayName }, emailRedirectTo: redirectTo } })
     if (error && (!error.status || error.status >= 500)) throw new ApiError(503, 'Account service is unavailable')
     if (error?.status === 429) throw new ApiError(429, 'Too many sign-up attempts. Try again later')
     if (error?.code === 'user_already_exists' || error?.code === 'email_exists') throw new ApiError(409, 'An account with this email already exists.')
     if (error?.code === 'weak_password') throw new ApiError(400, 'Password does not meet the minimum length.')
     if (error?.code === 'signup_disabled' || error?.code === 'email_provider_disabled') throw new ApiError(403, 'Account sign-up is disabled')
     if (error || !data.user) throw new ApiError(400, 'Account could not be created with those details')
+    // SCRUM-66: with email confirmation on, Supabase answers a repeat sign-up with
+    // a stand-in user that has no identities instead of an error.
+    if (Array.isArray(data.user.identities) && data.user.identities.length === 0) throw new ApiError(409, 'An account with this email already exists.')
     if (!data.session) return { confirmationRequired: true }
     return { confirmationRequired: false, session: { token: data.session.access_token, expiresAt: (data.session.expires_at || 0) * 1000 } }
   },

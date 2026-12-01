@@ -1,0 +1,37 @@
+# SiteSync on Render (free tier): ONE web service serves the built React app
+# and the Express API from the same origin, so the SameSite=Strict session
+# cookie and the server's Origin check work with no CORS setup. See docs/DEPLOY.md.
+services:
+  - type: web
+    name: sitesync
+    runtime: node
+    plan: free
+    region: virginia
+    branch: main
+    autoDeploy: true
+    # devDependencies are needed: vite builds the frontend, tsx runs the backend.
+    buildCommand: >-
+      npm ci --include=dev --prefix frontend &&
+      npm run build --prefix frontend &&
+      npm ci --include=dev --prefix backend
+    startCommand: npm start --prefix backend
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production        # Secure cookies
+      - key: HOST
+        value: 0.0.0.0           # the default 127.0.0.1 is unreachable on Render
+      - key: TRUST_PROXY
+        value: "true"            # real client IPs for rate limiting behind Render's proxy
+      - key: STATIC_DIR
+        value: ../frontend/dist  # relative to backend/, where npm start runs
+      - key: TICKET_AUTHORIZATION_READY
+        value: "true"            # only after all migrations are applied
+      - key: CLIENT_ORIGIN
+        sync: false              # e.g. https://sitesync.onrender.com (set in the dashboard)
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false              # publishable key only; the app refuses secret keys

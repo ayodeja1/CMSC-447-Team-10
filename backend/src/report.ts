@@ -48,7 +48,7 @@ export function buildReport(input: ReportInput): Promise<Buffer> {
       doc.font('Helvetica').fontSize(10).fillColor('#222')
         .text(`Assignee: ${ticket.assignee_label || 'Unassigned'}    Due: ${ticket.due_date || '—'}    Overdue: ${ticket.overdue ? 'Yes' : 'No'}`, 50, doc.y + 2, { width })
         .text(`Drawing: ${[ticket.sheet_number, ticket.sheet_title].filter(Boolean).join(' ')}, Page ${ticket.page_no}, (${ticket.x_norm.toFixed(2)}, ${ticket.y_norm.toFixed(2)})`, { width })
-        .text(`Description: ${ticket.description}`, { width })
+        .text(`Description: ${ticket.description || '(none)'}`, { width })
         .text(`Comments: ${ticket.comments.length}    Photos: ${ticket.photoCount}    Videos: ${ticket.videoCount}${ticket.videoCount ? ' (reference only)' : ''}`, { width })
       if (ticket.photos.length) {
         const y = doc.y + 4

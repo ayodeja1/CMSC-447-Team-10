@@ -53,7 +53,7 @@ export default function TicketPage() {
     <Notice kind={notice.kind}>{notice.text}</Notice>
     <div className="ticket-layout">
       <div>
-        <section className="panel" aria-labelledby="desc-heading"><h2 id="desc-heading">Description</h2><p className="prewrap">{ticket.description}</p></section>
+        <section className="panel" aria-labelledby="desc-heading"><h2 id="desc-heading">Description</h2><p className="prewrap">{ticket.description || <span className="muted">No description.</span>}</p></section>
         <Comments ticket={ticket} canComment={writable && canTicketAction(role, 'comment')} onPosted={state.reload} />
         <MediaGallery ticketId={ticket.id} canUpload={writable && (manager || ticket.assigneeId === me?.id)} />
       </div>

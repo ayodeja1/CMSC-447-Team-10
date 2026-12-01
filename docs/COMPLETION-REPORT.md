@@ -1,39 +1,48 @@
-# SiteSync completion report (feature/full-app)
+# SiteSync completion report (`feature/full-app`)
 
-All eight phases are built and committed on the local branch `feature/full-app`
-(one commit per phase on top of a baseline commit of the original code). Nothing
-was pushed and nothing was run against the live Supabase project.
+Updated 2026-12-01, after the go-live tasks. All work is committed on the local
+branch `feature/full-app`. **It is not pushed:** the working copy has no git
+remote and `gh` is not installed (see TODO-FOR-HUMAN §1). Nothing was run
+against the live Supabase project.
 
 ## What was built
 
-| Phase | Delivered |
+| Phase / task | Delivered |
 |---|---|
-| 1 Routing and shell | React Router; sidebar (project switcher, role-filtered links, unread badge, user card with sign-out); top bar (breadcrumb, theme toggle); guards to /signin, /pending and a 403 page; 404 page; every requested route |
-| 2 Accounts | Full-page sign-in, sign-up, forgot/reset password (Supabase recovery links), Pending page that redirects on approval, Settings (display name, password, theme, sign-out) |
-| 3 Admin (S9) | Approve/deny, change roles, deactivate users; create/archive/restore projects; add/remove members; read-only audit log written by triggers |
-| 4 Projects and sheets | Project list; sheets grouped by discipline; PM/Admin add sheets and upload drawings to a private bucket (type, size and content checks in browser, API and bucket); revision row only after the file is stored; signed URLs |
-| 5 Workspace and markups | Viewer at /projects/:id/sheets/:sheetId loading from Storage; revision selector; saved freehand markups per revision and page; layers with visibility toggles; anchored pins; Local preview removed |
-| 6 Tickets | Four-step lifecycle; assignment and due dates (BR-07 enforced); overdue badge in the project time zone; comments; status history; All tickets with filters and inline actions; My Tasks; media gallery with server thumbnails |
-| 7 Reports and more | PDF punch list export (PDFKit), stored and downloaded, handling empty results; project documents; trigger-based notifications; Help |
-| 8 Seed and docs | Seed fills every feature and is idempotent; SETUP, README, test-accounts checklist, DECISIONS, TODO-FOR-HUMAN |
+| 1 Routing and shell | React Router; sidebar (project switcher, role-filtered links, unread badge, user card); top bar; guards to /signin, /pending and the 403 page; 404 |
+| 2 Accounts | Sign-in, sign-up (Pending), forgot/reset password, Pending page, Settings |
+| 3 Admin (S9) | Approve/deny, roles, deactivate; create/archive/restore projects; members; audit log written by triggers |
+| 4 Projects and sheets | Sheets by discipline; revisions in a private bucket with type, size and signature checks; signed URLs |
+| 5 Workspace and markups | Storage-backed viewer, revision selector, saved markups with layers, anchored pins |
+| 6 Tickets | Lifecycle, assignment (BR-07), overdue (BR-08), comments, history, All tickets, My Tasks, media |
+| 7 Reports and more | PDF export (stored), documents, notifications, Help |
+| 8 Seed and docs | Idempotent Harbor House seed; SETUP, checklist, DECISIONS |
+| Pre-live audit | 3 bugs fixed (origin normalization, redirect URLs, re-runnable SCRUM-57), deployment issues handled in `render.yaml`, schema contract tests (`docs/PRE-LIVE-AUDIT.md`) |
+| SCRUM-105 | Measured RLS matrix; gaps G-1 and G-2 fixed in `20261128_p8` (+ rollback) (`docs/RLS-REVIEW.md`) |
+| SCRUM-65/66/85/90/86–89 | Missing tests added; two live-only Auth bugs fixed; evidence in `docs/JIRA-EVIDENCE.md` |
+| Known gaps | Optional description (DV-08, `20261129_p9`); 30-day report retention (`20261130_p10`, script, daily workflow) |
+| SCRUM-104 | Single-origin Render deploy (`render.yaml`), optional `frontend/vercel.json`, CI workflow, `docs/DEPLOY.md` |
+| SCRUM-106/71 | `docs/E2E-TEST-SCRIPT.md`: per-role script, two-device test, 5-minute demo |
+| SCRUM-107 | README rewritten; `docs/SRS-SDD-UPDATES.md` with replacement text |
 
-## Test and build results (final run)
+## Final test and build results
 
 | Package | Tests | Build |
 |---|---|---|
-| database | 55 passed, 0 failed (RLS, triggers, Storage policies, seed) | 9 migrations apply; 7 roll back and reapply cleanly |
-| backend | 58 passed, 0 failed (every endpoint, including wrong-role denials) | `tsc --noEmit` clean |
-| frontend | 30 passed, 0 failed (guards, validation, markups, tickets) | Vite build succeeds |
+| database | **74 passed**, 0 failed | 12 migrations apply cleanly; 10 roll back and reapply |
+| backend | **70 passed**, 0 failed | `tsc --noEmit` clean |
+| frontend | **30 passed**, 0 failed | Vite build succeeds |
 
-The tests use fakes (in-memory gateway, a mock Supabase HTTP server, local
-PGlite). The app has **not** been exercised end to end against a real Supabase
-project or clicked through in a browser; use the checklist in
-`docs/test-accounts.md` for that.
+The production bundle was also booted locally exactly as `render.yaml` runs it.
+`/health` answered, deep links served the SPA, and the session cookie was
+`Secure; SameSite=Strict`. The tests use fakes (PGlite, an in-memory gateway,
+a mock Supabase server). The app has **not** yet been clicked through against
+the real Supabase project.
 
-## Migrations to run (in order, SQL Editor, as owner)
+## Migrations to run (SQL Editor, as owner, in order)
 
-1. `20261026_scrum14_ticket_permissions.sql` (already applied to the shared project)
-2. `20261027_scrum57_plan_member_removal.sql`
+1. `20261026_scrum14_ticket_permissions.sql` (already live; skip)
+2. `20261027_scrum57_plan_member_removal.sql` (safe to re-run)
 3. `20261120_scrum63_signup_profiles.sql`
 4. `20261122_p2_profile_self_update.sql`
 5. `20261123_p3_admin.sql`
@@ -41,27 +50,37 @@ project or clicked through in a browser; use the checklist in
 7. `20261125_p5_markups.sql`
 8. `20261126_p6_tickets.sql`
 9. `20261127_p7_documents_notifications.sql`
+10. `20261128_p8_rls_review.sql`
+11. `20261129_p9_ticket_description_optional.sql`
+12. `20261130_p10_report_retention.sql`
 
-Then run `database/seed/test-project.sql` and upload the seed drawings
-(`npm --prefix backend run seed:drawings`). Set `TICKET_AUTHORIZATION_READY=true`.
+## Still simplified
 
-## Stubbed or simplified
+- The report PDF has no drawing-excerpt image (it would need server-side PDF
+  rendering).
+- Sessions are in memory: a restart or free-tier sleep signs users out, and a
+  session lasts at most one hour.
+- No realtime: the notification badge polls every minute.
+- Media cannot be deleted. HEIC thumbnails depend on the server's image library.
 
-- **Report drawing excerpt:** the PDF lists each ticket's sheet, page and pin
-  coordinates and includes up to three photo thumbnails, but not the drawing
-  crop with the pin, which would need server-side PDF rendering.
-- **Report retention:** reports are stored but not deleted after 30 days.
-- **HEIC thumbnails:** they depend on the server's image library and fall back to
-  a placeholder.
-- **Media and documents** cannot be edited. Media cannot be deleted; documents
-  can be deleted by managers.
-- **No realtime:** the notification badge polls once a minute.
-- **Description is required** (SDD schema) although UIDD DV-08 calls it optional.
+## What's left for you, in order
 
-## Needs a person (docs/TODO-FOR-HUMAN.md)
-
-1. Apply the migrations above.
-2. Add the `/signin` and `/reset-password` redirect URLs in Supabase Auth.
-3. Email template check; optional "Secure password change" note.
-4. Report retention job (30 days).
-5. HEIC thumbnail support on the server, if wanted.
+1. **Push and open the PR.** Use the exact commands in TODO-FOR-HUMAN §1.
+   `docs/PR-DESCRIPTION.md` is the PR body. Check that CI passes on GitHub.
+2. **Apply migrations 2–12** in the Supabase SQL Editor (TODO §2).
+3. **Seed and test locally.** Run the seed and seed drawings, then work through
+   `docs/E2E-TEST-SCRIPT.md` §1–7 on `http://127.0.0.1:5173`.
+4. **Merge the PR, then deploy** with `docs/DEPLOY.md`: Render Blueprint, the
+   three environment variables, and the Supabase Site URL and Redirect URLs.
+5. **Verify production** (DEPLOY.md §4), then run E2E §8, the two-device test
+   (SCRUM-71).
+6. **Add the retention secrets** to GitHub and run the workflow once as a dry
+   run (TODO §5).
+7. **Paste the Jira evidence** from `docs/JIRA-EVIDENCE.md` into
+   SCRUM-65/66/85/90/86–89, after confirming the 86–89 split. Close SCRUM-104
+   to SCRUM-107 and SCRUM-71 with links to the docs.
+8. **Update the final SRS and SDD** using `docs/SRS-SDD-UPDATES.md`, and check
+   the BR/FR wording in `docs/RLS-REVIEW.md` against them.
+9. **Finish the README:** team handles and roles, and screenshots.
+10. **Rehearse the 5-minute demo** (E2E script, last section). Wake the Render
+    service a minute before presenting.
