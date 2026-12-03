@@ -6,15 +6,15 @@ revision. It has an owner, a due date, photos, comments and a status history,
 so the people who fix an item and the people who verify it work from the same
 record.
 
-Zakari James, Rukvith Challa, Ayodeji Adesina · CMSC 447 Section 6 · Team 10
+Zakari James, Rukvith Reddy Challa, Ayodeji Adesina · CMSC 447 Section 6 · Team 10
 
-> **Screenshots.** Replace each placeholder with a PNG in `docs/screenshots/`.
->
-> | Workspace (pins, markups, layers) | My Tasks (Contractor) | All tickets + report export |
-> |---|---|---|
-> | `![Workspace](docs/screenshots/workspace.png)` | `![My Tasks](docs/screenshots/my-tasks.png)` | `![All tickets](docs/screenshots/tickets.png)` |
-> | **Sheets by discipline** | **Admin (approvals, audit)** | **Ticket with media + history** |
-> | `![Sheets](docs/screenshots/sheets.png)` | `![Admin](docs/screenshots/admin.png)` | `![Ticket](docs/screenshots/ticket.png)` |
+![SiteSync role workflows](docs/figures/workflows.png)
+
+> **Release status (December 3, 2026).** The Sprint 3 release candidate and its
+> automated verification are complete. Production deployment, the live
+> role-based walkthrough and the two-device persistence test require the shared
+> Supabase/Render environment and are tracked separately in
+> [docs/E2E-TEST-SCRIPT.md](docs/E2E-TEST-SCRIPT.md).
 
 ## Features
 
@@ -69,6 +69,11 @@ for p in database backend frontend; do (cd $p && npm test && npm run build); don
 Never commit credentials, and never use a Supabase service-role or `sb_secret_`
 key; the backend refuses them.
 
+Verified on December 3, 2026: **74 database**, **70 backend** and **30
+frontend** tests passed (174 total), and all three package builds passed. The
+Vite production build reports a bundle-size optimization warning; it does not
+fail the build.
+
 ## Deploy
 
 One Render web service serves the built React app and the API from one origin.
@@ -87,7 +92,11 @@ verification are in [docs/DEPLOY.md](docs/DEPLOY.md).
 | [docs/RLS-REVIEW.md](docs/RLS-REVIEW.md) | Permission matrix vs. business rules (SCRUM-105) |
 | [docs/PRE-LIVE-AUDIT.md](docs/PRE-LIVE-AUDIT.md) | Go-live audit findings and fixes |
 | [docs/JIRA-EVIDENCE.md](docs/JIRA-EVIDENCE.md) | Test evidence per Jira ticket |
-| [docs/SRS-SDD-UPDATES.md](docs/SRS-SDD-UPDATES.md) | Changes needed in the final SRS/SDD |
+| [docs/SRS-V3.md](docs/SRS-V3.md) | Final Sprint 3 Software Requirements Specification source |
+| [docs/SDD-FINAL.md](docs/SDD-FINAL.md) | Final implementation-aligned System Design Document source |
+| [docs/final/SiteSync_SRS_Version_3.docx](docs/final/SiteSync_SRS_Version_3.docx) | Submission-ready SRS Version 3 |
+| [docs/final/SiteSync_SDD_Final.docx](docs/final/SiteSync_SDD_Final.docx) | Submission-ready final SDD |
+| [docs/SRS-SDD-UPDATES.md](docs/SRS-SDD-UPDATES.md) | Historical reconciliation checklist used for SCRUM-107 |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Implementation decisions |
 | [docs/COMPLETION-REPORT.md](docs/COMPLETION-REPORT.md) | Status and remaining work |
 | [docs/TODO-FOR-HUMAN.md](docs/TODO-FOR-HUMAN.md) | Steps that need dashboard access |
@@ -98,9 +107,9 @@ Team 10, CMSC 447 Software Engineering I
 
 | Member | GitHub | Areas |
 | --- | --- | --- |
-| Zakari James | _add handle_ | _add areas_ |
-| Rukvith Reddy Challa | `rukvith21` | Repository structure, frontend |
-| Ayodeji Adesina | `ayodeja1` | _add areas_ |
+| Zakari James | `MJ75417` | Full application integration, Supabase/Postgres/Storage, frontend redesign, release engineering |
+| Rukvith Reddy Challa | `rukvith21` | Drawing viewer, markups, ticket interaction, saved-plan verification, final SRS/SDD/README integration |
+| Ayodeji Adesina | `ayodeja1` | Backend/API, requirements organization, validation and permission evidence, UI documentation |
 
 ## Repository structure
 
