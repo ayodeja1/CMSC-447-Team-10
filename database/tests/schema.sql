@@ -2,14 +2,15 @@
 CREATE ROLE anon NOLOGIN;
 CREATE ROLE authenticated NOLOGIN;
 CREATE SCHEMA auth;
-CREATE TABLE auth.users (id uuid PRIMARY KEY);
+CREATE TABLE auth.users (id uuid PRIMARY KEY, email varchar(255), raw_user_meta_data jsonb);
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
  SELECT NULLIF(current_setting('request.jwt.claim.sub', true), '')::uuid
 $$;
 GRANT USAGE ON SCHEMA public, auth TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated;
 CREATE TYPE public.ticket_status AS ENUM ('Open','In Progress','Review','Complete');
-CREATE TABLE public.roles (role_id uuid PRIMARY KEY, name varchar NOT NULL UNIQUE);
+CREATE TABLE public.roles (role_id uuid PRIMARY KEY, name varchar NOT NULL UNIQUE,
+  CONSTRAINT roles_name_check CHECK (name IN ('Admin', 'Project Manager', 'Contractor')));
 CREATE FUNCTION public.set_updated_at() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN NEW.updated_at := now(); RETURN NEW; END $$;
 -- This unrelated existing drawing trigger is stubbed for fixture creation only.
@@ -184,3 +185,68 @@ ALTER TABLE public.drawing_revisions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.tickets ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.comments ENABLE ROW LEVEL SECURITY;
 GRANT ALL ON ALL TABLES IN SCHEMA public TO anon, authenticated;
+
+-- Minimal stand-in for Supabase Storage (schema "storage"), local tests only.
+CREATE SCHEMA storage;
+CREATE TABLE storage.buckets (id text PRIMARY KEY, name text NOT NULL, public boolean DEFAULT false, file_size_limit bigint, allowed_mime_types text[], created_at timestamptz DEFAULT now());
+CREATE TABLE storage.objects (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), bucket_id text REFERENCES storage.buckets(id), name text NOT NULL, owner uuid,
+  owner_id text, metadata jsonb, created_at timestamptz DEFAULT now(), UNIQUE (bucket_id, name));
+CREATE FUNCTION storage.foldername(name text) RETURNS text[] LANGUAGE sql IMMUTABLE AS $$
+  SELECT (pg_catalog.string_to_array(name, '/'))[1:pg_catalog.array_length(pg_catalog.string_to_array(name, '/'), 1) - 1]
+$$;
+ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+GRANT USAGE ON SCHEMA storage TO anon, authenticated;
+GRANT ALL ON storage.objects TO anon, authenticated;
+GRANT SELECT ON storage.buckets TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION storage.foldername(text) TO anon, authenticated;
+
+-- The live project already has the SDD security_audit table (no detail column,
+-- five actions). Phase 3 reuses and extends it.
+CREATE TABLE public.security_audit (
+  audit_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  actor_id uuid NOT NULL REFERENCES public.users (user_id) ON DELETE RESTRICT,
+  action varchar(40) NOT NULL CHECK (action IN ('ROLE_ASSIGNED','USER_DEACTIVATED','PROJECT_CREATED','MEMBER_ADDED','PROJECT_ARCHIVED')),
+  target_type varchar(30) NOT NULL CHECK (target_type IN ('user','project')),
+  target_id uuid NOT NULL,
+  occurred_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.security_audit ENABLE ROW LEVEL SECURITY;
+
+-- The live project already has a "drawings" bucket (settings unknown, assume public).
+INSERT INTO storage.buckets (id, name, public) VALUES ('drawings', 'drawings', true);
+
+-- The live project already has these SDD tables (empty, no policies).
+CREATE TYPE public.markup_kind AS ENUM ('Freehand', 'Shape', 'Text');
+CREATE TYPE public.media_kind AS ENUM ('Photo', 'Video');
+CREATE TABLE public.markups (
+  markup_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  ticket_id uuid NOT NULL REFERENCES public.tickets (ticket_id) ON DELETE RESTRICT,
+  author_id uuid NOT NULL REFERENCES public.users (user_id) ON DELETE RESTRICT,
+  kind public.markup_kind NOT NULL,
+  layer_name varchar(60) NOT NULL DEFAULT 'Default' CHECK (btrim(layer_name) <> ''),
+  geometry jsonb NOT NULL CHECK (jsonb_typeof(geometry) = 'object' AND pg_column_size(geometry) <= 65536),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE public.media (
+  media_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  ticket_id uuid NOT NULL REFERENCES public.tickets (ticket_id) ON DELETE RESTRICT,
+  uploaded_by uuid NOT NULL REFERENCES public.users (user_id) ON DELETE RESTRICT,
+  storage_key varchar(512) NOT NULL UNIQUE,
+  media_type public.media_kind NOT NULL,
+  mime_type varchar(64) NOT NULL CHECK (mime_type IN ('image/jpeg','image/png','image/heic','video/mp4','video/quicktime')),
+  file_name varchar(255) NOT NULL CHECK (btrim(file_name) <> ''),
+  size_bytes bigint NOT NULL CHECK (size_bytes > 0),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CHECK ((media_type = 'Photo' AND mime_type LIKE 'image/%' AND size_bytes <= 10485760) OR (media_type = 'Video' AND mime_type LIKE 'video/%' AND size_bytes <= 104857600))
+);
+CREATE TABLE public.ticket_activity (
+  activity_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  ticket_id uuid NOT NULL REFERENCES public.tickets (ticket_id) ON DELETE RESTRICT,
+  actor_id uuid NOT NULL REFERENCES public.users (user_id) ON DELETE RESTRICT,
+  old_status public.ticket_status,
+  new_status public.ticket_status NOT NULL,
+  occurred_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.markups ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.media ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.ticket_activity ENABLE ROW LEVEL SECURITY;

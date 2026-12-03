@@ -38,3 +38,20 @@ export const accountRoleLabels = {
 export const storageTicketStatuses = {
   open: 'Open', in_progress: 'In Progress', ready_for_review: 'Review', closed: 'Complete',
 }
+
+// Calendar date (YYYY-MM-DD) "today" in a project's IANA time zone (BR-08).
+export function localDate(timezone, now = new Date()) {
+  try {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: timezone || 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)
+  } catch {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)
+  }
+}
+
+// A ticket is overdue when it is not Complete and its due date is before
+// today in the project's time zone.
+export function isOverdue(ticket, timezone, now = new Date()) {
+  const due = ticket?.due_date ?? ticket?.dueDate
+  if (!due || ticket?.status === 'closed') return false
+  return String(due) < localDate(timezone, now)
+}
